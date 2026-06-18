@@ -15,7 +15,7 @@ export function DocumentsPage({ dType = 'people' }: { dType?: DType }) {
   const canEdit = user?.role === 'admin'
 
   const [q, setQ] = useState('')
-  const [active, setActive] = useState('true')
+  const [active, setActive] = useState('all')
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(10)
   const [editingId, setEditingId] = useState<number | null>(null)
