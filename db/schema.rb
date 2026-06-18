@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_18_060001) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_18_070003) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -77,6 +77,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_18_060001) do
     t.index ["name", "d_type"], name: "index_companies_on_name_and_d_type", unique: true
   end
 
+  create_table "document_categories", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.string "description"
+    t.string "name", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_document_categories_on_name", unique: true
+  end
+
   create_table "document_renovations", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.boolean "active", default: true, null: false
     t.bigint "assignments_document_id", null: false
@@ -94,7 +103,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_18_060001) do
     t.integer "d_type", null: false
     t.integer "days_of_validity", default: 1
     t.string "description"
+    t.bigint "document_category_id"
     t.date "end_date"
+    t.bigint "expiration_type_id"
     t.boolean "expires", default: false, null: false
     t.boolean "monthly_summary", default: true, null: false
     t.string "name", null: false
@@ -103,6 +114,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_18_060001) do
     t.date "start_date"
     t.datetime "updated_at", null: false
     t.index ["d_type"], name: "index_documents_on_d_type"
+    t.index ["document_category_id"], name: "index_documents_on_document_category_id"
+    t.index ["expiration_type_id"], name: "index_documents_on_expiration_type_id"
     t.index ["name", "d_type"], name: "index_documents_on_name_and_d_type", unique: true
   end
 
@@ -134,6 +147,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_18_060001) do
     t.index ["created_at"], name: "index_events_on_created_at"
     t.index ["user_id"], name: "index_events_on_user_id"
     t.check_constraint "json_valid(`changeset`)", name: "changeset"
+  end
+
+  create_table "expiration_types", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.integer "days"
+    t.string "description"
+    t.string "name", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_expiration_types_on_name", unique: true
   end
 
   create_table "people", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
@@ -263,6 +286,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_18_060001) do
   add_foreign_key "assignments_documents", "documents"
   add_foreign_key "assignments_profiles", "profiles"
   add_foreign_key "document_renovations", "assignments_documents"
+  add_foreign_key "documents", "document_categories"
+  add_foreign_key "documents", "expiration_types"
   add_foreign_key "documents_profiles", "documents"
   add_foreign_key "documents_profiles", "profiles"
   add_foreign_key "events", "users"

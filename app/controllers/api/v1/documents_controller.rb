@@ -6,7 +6,8 @@ module Api
       # GET /api/v1/documents?q=&active=&page=&per_page=
       def index
         authorize Document
-        scope = filter_dtype(filter_active(policy_scope(Document))).search(params[:q]).order(:name)
+        scope = filter_dtype(filter_active(policy_scope(Document)))
+                .includes(:document_category, :expiration_type).search(params[:q]).order(:name)
         @pagy, @documents = pagy(scope, limit: per_page)
         render json: { data: @documents.map { |d| serialize(d) }, meta: pagy_metadata(@pagy) }
       end
@@ -57,7 +58,8 @@ module Api
       def document_params
         params.require(:document).permit(
           :d_type, :name, :description, :expires, :days_of_validity,
-          :observations, :renewal_methodology, :monthly_summary, :start_date, :end_date
+          :observations, :renewal_methodology, :monthly_summary, :start_date, :end_date,
+          :document_category_id, :expiration_type_id
         )
       end
 
@@ -75,6 +77,8 @@ module Api
           start_date: d.start_date,
           end_date: d.end_date,
           active: d.active,
+          document_category: ({ id: d.document_category_id, name: d.document_category.name } if d.document_category),
+          expiration_type: ({ id: d.expiration_type_id, name: d.expiration_type.name, days: d.expiration_type.days } if d.expiration_type),
           created_at: d.created_at
         }
       end

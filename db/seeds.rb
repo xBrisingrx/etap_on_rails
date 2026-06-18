@@ -42,6 +42,15 @@ puts "Creating profiles..."
 end
 puts "Created #{Profile.d_type_people.count} profiles"
 
+puts "Creating document categories and expiration types..."
+%w[General Personal Legal Seguridad Vehicular].each { |n| DocumentCategory.find_or_create_by!(name: n) }
+{ "No vence" => 0, "30 días" => 30, "60 días" => 60, "6 meses" => 180, "1 año" => 365 }.each do |name, days|
+  ExpirationType.find_or_create_by!(name: name) { |e| e.days = days }
+end
+general = DocumentCategory.find_by(name: "General")
+anual   = ExpirationType.find_by(name: "1 año")
+puts "Created #{DocumentCategory.count} categories, #{ExpirationType.count} expiration types"
+
 puts "Creating documents..."
 [
   { name: "DNI",                          expires: false },
@@ -50,10 +59,15 @@ puts "Creating documents..."
   { name: "Curso de seguridad e higiene", expires: true,  days_of_validity: 365 }
 ].each do |attrs|
   Document.find_or_create_by!(name: attrs[:name], d_type: :people) do |d|
-    d.expires          = attrs[:expires]
-    d.days_of_validity = attrs[:days_of_validity] || 1
+    d.expires           = attrs[:expires]
+    d.days_of_validity  = attrs[:days_of_validity] || 1
+    d.document_category = general
+    d.expiration_type   = anual if attrs[:expires]
   end
 end
+# Backfill de documentos existentes (creados antes de tener estas FKs).
+Document.where(document_category_id: nil).update_all(document_category_id: general.id)
+Document.where(expires: true, expiration_type_id: nil).update_all(expiration_type_id: anual.id)
 puts "Created #{Document.d_type_people.count} documents"
 
 if Person.count.zero?

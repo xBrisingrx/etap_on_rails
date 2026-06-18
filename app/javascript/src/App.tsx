@@ -18,6 +18,8 @@ import { AssignProfilesPage } from '@/pages/AssignProfilesPage'
 import { AssignDocumentsPage } from '@/pages/AssignDocumentsPage'
 import { VencimientosPage } from '@/pages/VencimientosPage'
 import { CalendarPage } from '@/pages/CalendarPage'
+import { DocumentCategoriesPage } from '@/pages/DocumentCategoriesPage'
+import { ExpirationTypesPage } from '@/pages/ExpirationTypesPage'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { Toaster } from '@/components/ui/sonner'
 
@@ -68,6 +70,8 @@ export function App() {
               <Route path="vencimientos/personas" element={<VencimientosPage assignatedType="Person" />} />
               <Route path="vencimientos/vehiculos" element={<VencimientosPage assignatedType="Vehicle" />} />
               <Route path="calendario" element={<CalendarPage />} />
+              <Route path="catalogos/categorias" element={<DocumentCategoriesPage />} />
+              <Route path="catalogos/tipos-vencimiento" element={<ExpirationTypesPage />} />
               <Route path="vehiculos/tipos" element={<VehicleTypesPage />} />
               <Route path="vehiculos/marcas" element={<VehicleBrandsPage />} />
               <Route path="vehiculos/modelos" element={<VehicleModelsPage />} />

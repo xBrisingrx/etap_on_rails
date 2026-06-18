@@ -13,6 +13,8 @@ import {
   Shapes,
   ClipboardList,
   FileCheck,
+  Tag,
+  Timer,
   type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -72,6 +74,14 @@ const SECTIONS: { label: string; prefix: string; items: SubItem[] }[] = [
     items: [
       { to: '/vencimientos/personas', label: 'Personas', desc: 'Vencimientos por persona', icon: Users },
       { to: '/vencimientos/vehiculos', label: 'Vehículos', desc: 'Vencimientos por vehículo', icon: Car },
+    ],
+  },
+  {
+    label: 'Catálogos',
+    prefix: '/catalogos',
+    items: [
+      { to: '/catalogos/categorias', label: 'Categorías de documento', desc: 'Catálogo de categorías', icon: Tag },
+      { to: '/catalogos/tipos-vencimiento', label: 'Tipos de vencimiento', desc: 'Períodos de vencimiento', icon: Timer },
     ],
   },
 ]

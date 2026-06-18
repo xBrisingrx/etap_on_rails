@@ -3,12 +3,17 @@ class Document < ApplicationRecord
 
   enum :d_type, { people: 1, vehicles: 2 }, prefix: true
 
+  belongs_to :document_category
+  belongs_to :expiration_type, optional: true
+
   validates :name, presence: true, uniqueness: { scope: :d_type, case_sensitive: false }
   validates :d_type, presence: true
   # Si el documento vence, la cantidad de días de validez es obligatoria.
   validates :days_of_validity,
             numericality: { only_integer: true, greater_than: 0 },
             if: :expires?
+  # Si el documento vence, hay que elegir un período de vencimiento.
+  validates :expiration_type_id, presence: { message: "elegí un período de vencimiento" }, if: :expires?
   # Al dar de baja un documento hay que indicar desde cuándo deja de usarse.
   validates :end_date, presence: true, unless: :active?
 

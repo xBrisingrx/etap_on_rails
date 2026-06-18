@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, Controller } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
@@ -7,13 +7,18 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Combobox } from '@/components/ui/combobox'
 import type { DType } from '@/types'
 import { useDocument, useSaveDocument } from './useDocuments'
+import { useDocumentCategoryOptions } from '@/features/document_categories/useDocumentCategories'
+import { useExpirationTypeOptions } from '@/features/expiration_types/useExpirationTypes'
 
 const documentSchema = z
   .object({
     name: z.string().trim().min(2, 'Mínimo 2 caracteres'),
     d_type: z.enum(['people', 'vehicles']),
+    document_category_id: z.coerce.number().int().positive('Elegí una categoría'),
+    expiration_type_id: z.coerce.number().int().optional(),
     description: z.string().trim().optional().or(z.literal('')),
     expires: z.boolean(),
     days_of_validity: z.coerce.number().int().optional(),
@@ -26,6 +31,10 @@ const documentSchema = z
   .refine((data) => !data.expires || (data.days_of_validity ?? 0) > 0, {
     path: ['days_of_validity'],
     message: 'Obligatorio si el documento vence',
+  })
+  .refine((data) => !data.expires || (data.expiration_type_id ?? 0) > 0, {
+    path: ['expiration_type_id'],
+    message: 'Elegí un período si el documento vence',
   })
 type DocumentForm = z.output<typeof documentSchema>
 
@@ -44,9 +53,12 @@ export function DocumentFormModal({ documentId, open, onClose, canEdit, dType }:
   const isEdit = documentId !== null
   const { data: document } = useDocument(isEdit ? documentId : null)
   const saveDocument = useSaveDocument()
+  const { data: categories = [] } = useDocumentCategoryOptions()
+  const { data: expirationTypes = [] } = useExpirationTypeOptions()
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     watch,
@@ -57,6 +69,8 @@ export function DocumentFormModal({ documentId, open, onClose, canEdit, dType }:
     defaultValues: {
       name: '',
       d_type: dType,
+      document_category_id: 0,
+      expiration_type_id: 0,
       description: '',
       expires: false,
       days_of_validity: 1,
@@ -75,6 +89,8 @@ export function DocumentFormModal({ documentId, open, onClose, canEdit, dType }:
     reset({
       name: document?.name ?? '',
       d_type: document?.d_type ?? dType,
+      document_category_id: document?.document_category?.id ?? 0,
+      expiration_type_id: document?.expiration_type?.id ?? 0,
       description: document?.description ?? '',
       expires: document?.expires ?? false,
       days_of_validity: document?.days_of_validity ?? 1,
@@ -117,6 +133,30 @@ export function DocumentFormModal({ documentId, open, onClose, canEdit, dType }:
           <input type="hidden" {...register('d_type')} />
 
           <div className="space-y-2">
+            <Label htmlFor="document_category_id">Categoría</Label>
+            <Controller
+              control={control}
+              name="document_category_id"
+              render={({ field }) => (
+                <Combobox
+                  id="document_category_id"
+                  options={categories.map((c) => ({ value: c.id, label: c.name }))}
+                  value={field.value as number}
+                  onChange={field.onChange}
+                  disabled={!canEdit}
+                  invalid={!!errors.document_category_id}
+                  placeholder="Elegí una categoría"
+                  searchPlaceholder="Buscar categoría…"
+                  emptyText="Sin categorías"
+                />
+              )}
+            />
+            {errors.document_category_id && (
+              <p className="text-sm text-destructive">{errors.document_category_id.message}</p>
+            )}
+          </div>
+
+          <div className="space-y-2">
             <Label htmlFor="description">Descripción</Label>
             <Input id="description" disabled={!canEdit} {...register('description')} />
           </div>
@@ -136,6 +176,33 @@ export function DocumentFormModal({ documentId, open, onClose, canEdit, dType }:
               {...register('days_of_validity')}
             />
             {errors.days_of_validity && <p className="text-sm text-destructive">{errors.days_of_validity.message}</p>}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="expiration_type_id">Período de vencimiento</Label>
+            <Controller
+              control={control}
+              name="expiration_type_id"
+              render={({ field }) => (
+                <Combobox
+                  id="expiration_type_id"
+                  options={expirationTypes.map((e) => ({
+                    value: e.id,
+                    label: e.days != null ? `${e.name} (${e.days}d)` : e.name,
+                  }))}
+                  value={field.value as number}
+                  onChange={field.onChange}
+                  disabled={!canEdit || !expires}
+                  invalid={!!errors.expiration_type_id}
+                  placeholder={expires ? 'Elegí un período' : 'No vence'}
+                  searchPlaceholder="Buscar período…"
+                  emptyText="Sin tipos"
+                />
+              )}
+            />
+            {errors.expiration_type_id && (
+              <p className="text-sm text-destructive">{errors.expiration_type_id.message}</p>
+            )}
           </div>
 
           <div className="flex items-center gap-2 pt-7">

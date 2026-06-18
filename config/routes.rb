@@ -44,6 +44,10 @@ Rails.application.routes.draw do
         resources :document_renovations, only: %i[index create destroy]
       end
 
+      # Catálogos de documentos
+      resources :document_categories, concerns: :activable
+      resources :expiration_types,    concerns: :activable
+
       # Calendario de vencimientos
       resources :expirations, only: %i[index]
 

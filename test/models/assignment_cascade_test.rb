@@ -6,9 +6,10 @@ class AssignmentCascadeTest < ActiveSupport::TestCase
     @person    = Person.create!(file: 1, name: "Aa", last_name: "Bb", company: @company)
     @profile_a = Profile.create!(name: "PA", code: "1", d_type: :people)
     @profile_b = Profile.create!(name: "PB", code: "2", d_type: :people)
-    @dni  = Document.create!(name: "DNI", d_type: :people)
-    @exam = Document.create!(name: "Examen", d_type: :people)
-    @lic  = Document.create!(name: "Licencia", d_type: :people)
+    @category = DocumentCategory.create!(name: "Cat")
+    @dni  = Document.create!(name: "DNI", d_type: :people, document_category: @category)
+    @exam = Document.create!(name: "Examen", d_type: :people, document_category: @category)
+    @lic  = Document.create!(name: "Licencia", d_type: :people, document_category: @category)
     # Perfil A: DNI, Examen   ·   Perfil B: DNI, Licencia
     [[@profile_a, @dni], [@profile_a, @exam], [@profile_b, @dni], [@profile_b, @lic]].each do |pr, doc|
       pr.documents_profiles.create!(document: doc, d_type: :people, start_date: Date.current)
@@ -26,7 +27,7 @@ class AssignmentCascadeTest < ActiveSupport::TestCase
 
   test "agregar un documento al perfil propaga a los asignados" do
     AssignmentsProfile.create!(assignated: @person, profile: @profile_a, start_date: Date.current)
-    apto = Document.create!(name: "Apto", d_type: :people)
+    apto = Document.create!(name: "Apto", d_type: :people, document_category: @category)
     @profile_a.documents_profiles.create!(document: apto, d_type: :people, start_date: Date.current)
     assert_includes active_doc_names, "Apto"
   end

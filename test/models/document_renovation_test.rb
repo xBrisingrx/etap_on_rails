@@ -4,7 +4,11 @@ class DocumentRenovationTest < ActiveSupport::TestCase
   setup do
     company = Company.create!(name: "C", d_type: :people)
     person  = Person.create!(file: 1, name: "Aa", last_name: "Bb", company: company)
-    @doc = Document.create!(name: "Carnet", d_type: :people, expires: true, days_of_validity: 365)
+    @doc = Document.create!(
+      name: "Carnet", d_type: :people, expires: true, days_of_validity: 365,
+      document_category: DocumentCategory.create!(name: "Cat"),
+      expiration_type: ExpirationType.create!(name: "Anual", days: 365)
+    )
     @ad  = AssignmentsDocument.create!(assignated: person, document: @doc, custom: true, start_date: Date.current)
   end
 

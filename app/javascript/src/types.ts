@@ -73,6 +73,25 @@ export interface Document {
   start_date: string | null
   end_date: string | null
   active: boolean
+  document_category: { id: number; name: string } | null
+  expiration_type: { id: number; name: string; days: number | null } | null
+  created_at: string
+}
+
+export interface DocumentCategory {
+  id: number
+  name: string
+  description: string | null
+  active: boolean
+  created_at: string
+}
+
+export interface ExpirationType {
+  id: number
+  name: string
+  days: number | null
+  description: string | null
+  active: boolean
   created_at: string
 }
 
