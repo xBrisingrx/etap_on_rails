@@ -118,13 +118,14 @@ export function ProfileFormModal({ profileId, open, onClose, canEdit, dType }: P
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-2xl" onInteractOutside={(e) => e.preventDefault()}>
+      <DialogContent className={isEdit ? 'sm:max-w-5xl' : 'sm:max-w-2xl'} onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>{isEdit ? 'Editar perfil' : 'Nuevo perfil'}</DialogTitle>
           <DialogDescription>Completá los datos del perfil y administrá sus documentos.</DialogDescription>
         </DialogHeader>
 
-        <form id="profile-form" onSubmit={onValid} className="grid grid-cols-2 gap-4" noValidate>
+        <div className={isEdit ? 'grid gap-6 md:grid-cols-2' : undefined}>
+        <form id="profile-form" onSubmit={onValid} className="grid grid-cols-2 gap-4 self-start" noValidate>
           <div className="space-y-2">
             <Label htmlFor="name">Nombre</Label>
             <Input id="name" disabled={!canEdit} aria-invalid={!!errors.name} {...register('name')} />
@@ -152,10 +153,10 @@ export function ProfileFormModal({ profileId, open, onClose, canEdit, dType }: P
 
         {/* ----- Documentos del perfil (solo al editar) ----- */}
         {isEdit && profile && (
-          <div className="space-y-3 border-t pt-4">
+          <div className="space-y-3 border-t pt-4 md:border-l md:border-t-0 md:pl-6 md:pt-0">
             <h3 className="font-medium">Documentos del perfil ({profileDocs.length})</h3>
 
-            <div className="space-y-2">
+            <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
               {profileDocs.length === 0 && (
                 <p className="text-sm text-muted-foreground">Sin documentos asignados.</p>
               )}
@@ -179,8 +180,8 @@ export function ProfileFormModal({ profileId, open, onClose, canEdit, dType }: P
             </div>
 
             {canEdit && (
-              <div className="flex items-end gap-2">
-                <div className="flex-1">
+              <div className="flex flex-wrap items-end gap-2 border-t pt-3">
+                <div className="min-w-[12rem] flex-1">
                   <Combobox
                     options={availableDocs}
                     value={selectedDoc}
@@ -204,6 +205,7 @@ export function ProfileFormModal({ profileId, open, onClose, canEdit, dType }: P
             )}
           </div>
         )}
+        </div>
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
