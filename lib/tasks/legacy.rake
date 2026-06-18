@@ -307,6 +307,72 @@ namespace :legacy do
          "#{Profile.count} perfiles, #{Document.count} documentos, #{DocumentsProfile.count} documents_profiles."
   end
 
+  desc "Importa asignaciones de perfiles y documentos (a personas/vehículos)"
+  task import_assignments: :environment do
+    abort "Solo en development." unless Rails.env.development?
+    legacy = legacy_connection
+    now = Time.current
+
+    # --- Remaps (consistentes con los imports previos) ---
+    # Vehículos salteados (duplicado sin vencimientos) -> primario del code.
+    renov = Hash.new(0)
+    legacy.select_all(<<~SQL).each { |r| renov[r["vid"]] = r["c"].to_i }
+      SELECT ad.assignated_id vid, COUNT(dr.id) c FROM document_renovations dr
+      JOIN assignments_documents ad ON ad.id = dr.assignments_document_id
+      WHERE ad.assignated_type = 'Vehicle' GROUP BY ad.assignated_id
+    SQL
+    vehicle_remap = {}
+    primary_by_code = {}
+    legacy.select_all("SELECT id, code, active FROM vehicles ORDER BY code, active DESC, id").each do |v|
+      if primary_by_code[v["code"]]
+        vehicle_remap[v["id"]] = primary_by_code[v["code"]] if renov[v["id"]] == 0
+      else
+        primary_by_code[v["code"]] = v["id"]
+      end
+    end
+
+    # Perfiles y documentos: remap de los merges (mismo criterio que import_documents).
+    prof_count = Hash.new(0)
+    legacy.select_all("SELECT profile_id pid, COUNT(*) c FROM documents_profiles GROUP BY profile_id").each { |r| prof_count[r["pid"]] = r["c"].to_i }
+    doc_count = Hash.new(0)
+    legacy.select_all("SELECT document_id did, COUNT(*) c FROM documents_profiles GROUP BY document_id").each { |r| doc_count[r["did"]] = r["c"].to_i }
+    _, profile_remap = dedupe_by_name(legacy.select_all("SELECT id, d_type, name, active FROM profiles ORDER BY id").to_a, prof_count)
+    _, document_remap = dedupe_by_name(legacy.select_all("SELECT id, d_type, name, active FROM documents ORDER BY id").to_a, doc_count)
+
+    assignated_id = ->(type, id) { type == "Vehicle" ? (vehicle_remap[id] || id) : id }
+
+    aps = legacy.select_all("SELECT id, assignated_type, assignated_id, profile_id, start_date, end_date, active, created_at, updated_at FROM assignments_profiles ORDER BY id").to_a
+    ads = legacy.select_all("SELECT id, assignated_type, assignated_id, document_id, start_date, end_date, custom, active, created_at, updated_at FROM assignments_documents ORDER BY id").to_a
+    puts "Legacy: #{aps.size} asignaciones de perfil, #{ads.size} de documento. " \
+         "Remaps: #{vehicle_remap.size} vehículos, perfiles #{profile_remap}, documentos #{document_remap}."
+
+    ActiveRecord::Base.transaction do
+      DocumentRenovation.delete_all
+      AssignmentsDocument.delete_all
+      AssignmentsProfile.delete_all
+
+      aps.each_slice(500) do |batch|
+        AssignmentsProfile.insert_all!(batch.map { |a|
+          { id: a["id"], assignated_type: a["assignated_type"], assignated_id: assignated_id.call(a["assignated_type"], a["assignated_id"]),
+            profile_id: profile_remap[a["profile_id"]] || a["profile_id"], start_date: a["start_date"], end_date: a["end_date"],
+            active: a["active"], created_at: a["created_at"] || now, updated_at: a["updated_at"] || now }
+        })
+      end
+      ads.each_slice(1000) do |batch|
+        AssignmentsDocument.insert_all!(batch.map { |a|
+          { id: a["id"], assignated_type: a["assignated_type"], assignated_id: assignated_id.call(a["assignated_type"], a["assignated_id"]),
+            document_id: document_remap[a["document_id"]] || a["document_id"], start_date: a["start_date"], end_date: a["end_date"],
+            custom: a["custom"], active: a["active"], created_at: a["created_at"] || now, updated_at: a["updated_at"] || now }
+        })
+      end
+
+      bump_autoincrement("assignments_profiles", AssignmentsProfile.maximum(:id))
+      bump_autoincrement("assignments_documents", AssignmentsDocument.maximum(:id))
+    end
+
+    puts "Importadas: #{AssignmentsProfile.count} asignaciones de perfil, #{AssignmentsDocument.count} de documento."
+  end
+
   desc "Importa empresas y personas (en orden)"
   task import_all: %i[import_companies import_people]
 end
