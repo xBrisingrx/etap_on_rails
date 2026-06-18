@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, Navigate } from 'react-router-dom'
-import { FileText } from 'lucide-react'
+import { Bus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -38,7 +38,7 @@ export function LoginPage() {
       <form onSubmit={onSubmit} className="w-full max-w-sm space-y-4 rounded-lg border bg-background p-6 shadow-sm">
         <div className="flex flex-col items-center gap-2">
           <div className="rounded-full bg-primary/10 p-3">
-            <FileText className="size-6 text-primary" />
+            <Bus className="size-6 text-primary" />
           </div>
           <h1 className="text-xl font-semibold">Etap on Rails</h1>
           <p className="text-sm text-muted-foreground">Iniciá sesión para continuar</p>

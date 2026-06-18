@@ -1,7 +1,7 @@
 import { Outlet, Link, useLocation } from 'react-router-dom'
 import {
   LogOut,
-  FileText,
+  Bus,
   Users,
   Building2,
   IdCard,
@@ -99,7 +99,7 @@ export function AppLayout() {
       <header className="border-b bg-background">
         <div className="container mx-auto flex h-14 items-center justify-between px-4">
           <Link to="/personas" className="flex items-center gap-2 font-semibold">
-            <FileText className="size-5 text-primary" />
+            <Bus className="size-5 text-primary" />
             <span>Etap on Rails</span>
           </Link>
 
