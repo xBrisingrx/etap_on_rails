@@ -1,0 +1,5 @@
+# Plantilla de variables de entorno locales.
+# Copiá este archivo a config/local_env.yml (NO versionado) y completá los valores.
+# Se cargan en config/application.rb antes de database.yml.
+DB_USERNAME_DEVELOPMENT: tu_usuario
+DB_PASSWORD_DEVELOPMENT: tu_password
