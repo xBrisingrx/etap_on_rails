@@ -97,7 +97,10 @@ export function DocumentsPage({ dType = 'people' }: { dType?: DType }) {
           <TableHeader>
             <TableRow>
               <TableHead>Nombre</TableHead>
+              <TableHead>Categoría</TableHead>
+              <TableHead>Descripción</TableHead>
               <TableHead className="text-center">¿Vence?</TableHead>
+              <TableHead>Tipo vencimiento</TableHead>
               <TableHead className="text-center">Validez</TableHead>
               <TableHead className="text-center">Estado</TableHead>
               <TableHead className="text-right">Acciones</TableHead>
@@ -106,13 +109,13 @@ export function DocumentsPage({ dType = 'people' }: { dType?: DType }) {
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center text-muted-foreground">
+                <TableCell colSpan={8} className="text-center text-muted-foreground">
                   Cargando…
                 </TableCell>
               </TableRow>
             ) : data?.data.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center text-muted-foreground">
+                <TableCell colSpan={8} className="text-center text-muted-foreground">
                   Sin resultados.
                 </TableCell>
               </TableRow>
@@ -120,9 +123,14 @@ export function DocumentsPage({ dType = 'people' }: { dType?: DType }) {
               data?.data.map((d) => (
                 <TableRow key={d.id} className={d.active ? '' : 'opacity-60'}>
                   <TableCell className="font-medium">{d.name}</TableCell>
+                  <TableCell className="text-muted-foreground">{d.document_category?.name ?? '—'}</TableCell>
+                  <TableCell className="max-w-xs truncate text-muted-foreground" title={d.description ?? ''}>
+                    {d.description || '—'}
+                  </TableCell>
                   <TableCell className="text-center">
                     <Badge variant={d.expires ? 'default' : 'secondary'}>{d.expires ? 'Sí' : 'No'}</Badge>
                   </TableCell>
+                  <TableCell className="text-muted-foreground">{d.expires ? (d.expiration_type?.name ?? '—') : '—'}</TableCell>
                   <TableCell className="text-center text-muted-foreground">
                     {d.expires ? `${d.days_of_validity} días` : '—'}
                   </TableCell>
