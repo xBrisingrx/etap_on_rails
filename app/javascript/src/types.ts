@@ -56,6 +56,7 @@ export interface Profile {
   start_date: string | null
   end_date: string | null
   active: boolean
+  documents_count: number
   created_at: string
 }
 

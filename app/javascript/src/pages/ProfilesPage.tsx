@@ -99,6 +99,7 @@ export function ProfilesPage({ dType = 'people' }: { dType?: DType }) {
               <TableHead>Nombre</TableHead>
               <TableHead>Descripción</TableHead>
               <TableHead>Vigencia</TableHead>
+              <TableHead className="text-center">Documentos</TableHead>
               <TableHead className="text-center">Estado</TableHead>
               <TableHead className="text-right">Acciones</TableHead>
             </TableRow>
@@ -106,13 +107,13 @@ export function ProfilesPage({ dType = 'people' }: { dType?: DType }) {
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center text-muted-foreground">
+                <TableCell colSpan={6} className="text-center text-muted-foreground">
                   Cargando…
                 </TableCell>
               </TableRow>
             ) : data?.data.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="text-center text-muted-foreground">
+                <TableCell colSpan={6} className="text-center text-muted-foreground">
                   Sin resultados.
                 </TableCell>
               </TableRow>
@@ -125,6 +126,9 @@ export function ProfilesPage({ dType = 'people' }: { dType?: DType }) {
                   </TableCell>
                   <TableCell className="text-muted-foreground">
                     {(p.start_date || '—')} → {(p.end_date || '—')}
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <Badge variant="outline">{p.documents_count}</Badge>
                   </TableCell>
                   <TableCell className="text-center">
                     <Badge variant={p.active ? 'default' : 'secondary'}>{p.active ? 'Activo' : 'Inactivo'}</Badge>

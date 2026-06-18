@@ -8,6 +8,8 @@ module Api
         authorize Profile
         scope = filter_dtype(filter_active(policy_scope(Profile))).search(params[:q]).order(active: :desc).order(:name)
         @pagy, @profiles = pagy(scope, limit: per_page)
+        # Conteo de documentos activos por perfil en una sola query (evita N+1).
+        @documents_counts = DocumentsProfile.actives.where(profile_id: @profiles.map(&:id)).group(:profile_id).count
         render json: { data: @profiles.map { |p| serialize(p) }, meta: pagy_metadata(@pagy) }
       end
 
@@ -67,6 +69,7 @@ module Api
           start_date: p.start_date,
           end_date: p.end_date,
           active: p.active,
+          documents_count: @documents_counts&.fetch(p.id, 0) || p.documents_profiles.actives.count,
           created_at: p.created_at
         }
       end
