@@ -20,7 +20,6 @@ const profileSchema = z.object({
   d_type: z.enum(['people', 'vehicles']),
   description: z.string().trim().optional().or(z.literal('')),
   start_date: z.string().optional().or(z.literal('')),
-  end_date: z.string().optional().or(z.literal('')),
 })
 type ProfileForm = z.infer<typeof profileSchema>
 
@@ -59,7 +58,7 @@ export function ProfileFormModal({ profileId, open, onClose, canEdit, dType }: P
     formState: { errors, isSubmitting },
   } = useForm<ProfileForm>({
     resolver: zodResolver(profileSchema),
-    defaultValues: { name: '', d_type: dType, description: '', start_date: '', end_date: '' },
+    defaultValues: { name: '', d_type: dType, description: '', start_date: '' },
   })
 
   useEffect(() => {
@@ -71,7 +70,6 @@ export function ProfileFormModal({ profileId, open, onClose, canEdit, dType }: P
       d_type: profile?.d_type ?? dType,
       description: profile?.description ?? '',
       start_date: profile?.start_date ?? '',
-      end_date: profile?.end_date ?? '',
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, profile])
@@ -143,11 +141,6 @@ export function ProfileFormModal({ profileId, open, onClose, canEdit, dType }: P
           <div className="space-y-2">
             <Label htmlFor="start_date">Inicio de vigencia</Label>
             <Input id="start_date" type="date" disabled={!canEdit} {...register('start_date')} />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="end_date">Fin de vigencia</Label>
-            <Input id="end_date" type="date" disabled={!canEdit} {...register('end_date')} />
           </div>
 
           {errors.root?.serverError && (
