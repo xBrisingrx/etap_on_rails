@@ -44,6 +44,9 @@ Rails.application.routes.draw do
         resources :document_renovations, only: %i[index create destroy]
       end
 
+      # Calendario de vencimientos
+      resources :expirations, only: %i[index]
+
       # Registro de eventos (auditoría), sólo lectura.
       resources :events, only: %i[index show]
     end

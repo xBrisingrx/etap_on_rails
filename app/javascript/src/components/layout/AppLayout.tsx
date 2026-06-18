@@ -127,6 +127,18 @@ export function AppLayout() {
                 </NavigationMenuItem>
               ))}
 
+              <NavigationMenuItem>
+                <NavigationMenuLink asChild active={isActive('/calendario')}>
+                  <Link
+                    to="/calendario"
+                    className={cn(navigationMenuTriggerStyle())}
+                    data-active={isActive('/calendario') || undefined}
+                  >
+                    Calendario
+                  </Link>
+                </NavigationMenuLink>
+              </NavigationMenuItem>
+
               {isAdmin && (
                 <>
                   <NavigationMenuItem>

@@ -131,6 +131,22 @@ export interface DocumentRenovation {
   created_at: string
 }
 
+// ----- Calendario de vencimientos -----
+export interface ExpirationItem {
+  type: AssignatedType
+  id: number
+  label: string
+}
+
+export interface ExpirationEvent {
+  date: string // YYYY-MM-DD
+  document: { id: number; name: string }
+  d_type: DType
+  assignated_type: AssignatedType
+  count: number
+  items: ExpirationItem[]
+}
+
 // ----- Vehículos -----
 
 export interface VehicleType {
