@@ -97,7 +97,7 @@ export function ProfilesPage({ dType = 'people' }: { dType?: DType }) {
           <TableHeader>
             <TableRow>
               <TableHead>Nombre</TableHead>
-              <TableHead>Tipo</TableHead>
+              <TableHead>Descripción</TableHead>
               <TableHead>Vigencia</TableHead>
               <TableHead className="text-center">Estado</TableHead>
               <TableHead className="text-right">Acciones</TableHead>
@@ -120,7 +120,9 @@ export function ProfilesPage({ dType = 'people' }: { dType?: DType }) {
               data?.data.map((p) => (
                 <TableRow key={p.id} className={p.active ? '' : 'opacity-60'}>
                   <TableCell className="font-medium">{p.name}</TableCell>
-                  <TableCell className="capitalize">{p.d_type === 'people' ? 'Personas' : 'Vehículos'}</TableCell>
+                  <TableCell className="max-w-xs truncate text-muted-foreground" title={p.description ?? ''}>
+                    {p.description || '—'}
+                  </TableCell>
                   <TableCell className="text-muted-foreground">
                     {(p.start_date || '—')} → {(p.end_date || '—')}
                   </TableCell>
