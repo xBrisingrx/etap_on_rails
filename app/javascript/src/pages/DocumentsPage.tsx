@@ -6,9 +6,10 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DocumentFormModal } from '@/features/documents/DocumentFormModal'
+import { DocumentDetailSheet } from '@/features/documents/DocumentDetailSheet'
 import { useDocuments, useDisableDocument, useEnableDocument } from '@/features/documents/useDocuments'
 import { useAuth } from '@/lib/auth'
-import type { DType } from '@/types'
+import type { DType, Document } from '@/types'
 
 export function DocumentsPage({ dType = 'people' }: { dType?: DType }) {
   const { user } = useAuth()
@@ -20,6 +21,7 @@ export function DocumentsPage({ dType = 'people' }: { dType?: DType }) {
   const [perPage, setPerPage] = useState(10)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
+  const [detailDoc, setDetailDoc] = useState<Document | null>(null)
 
   const { data, isLoading } = useDocuments({ q, active, d_type: dType, page, per_page: perPage })
   const disableDocument = useDisableDocument()
@@ -121,7 +123,11 @@ export function DocumentsPage({ dType = 'people' }: { dType?: DType }) {
               </TableRow>
             ) : (
               data?.data.map((d) => (
-                <TableRow key={d.id} className={d.active ? '' : 'opacity-60'}>
+                <TableRow
+                  key={d.id}
+                  className={`cursor-pointer ${d.active ? '' : 'opacity-60'}`}
+                  onClick={() => setDetailDoc(d)}
+                >
                   <TableCell className="font-medium">{d.name}</TableCell>
                   <TableCell className="text-muted-foreground">{d.document_category?.name ?? '—'}</TableCell>
                   <TableCell className="max-w-xs truncate text-muted-foreground" title={d.description ?? ''}>
@@ -137,8 +143,8 @@ export function DocumentsPage({ dType = 'people' }: { dType?: DType }) {
                   <TableCell className="text-center">
                     <Badge variant={d.active ? 'default' : 'secondary'}>{d.active ? 'Activo' : 'Inactivo'}</Badge>
                   </TableCell>
-                  <TableCell className="text-right">
-                    <Button size="icon" variant="ghost" onClick={() => openEdit(d.id)} title="Ver / editar">
+                  <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                    <Button size="icon" variant="ghost" onClick={() => openEdit(d.id)} title="Editar">
                       <Pencil className="size-4" />
                     </Button>
                     {canEdit &&
@@ -200,6 +206,14 @@ export function DocumentsPage({ dType = 'people' }: { dType?: DType }) {
         onClose={() => setModalOpen(false)}
         canEdit={canEdit}
         dType={dType}
+      />
+
+      <DocumentDetailSheet
+        document={detailDoc}
+        open={detailDoc !== null}
+        onClose={() => setDetailDoc(null)}
+        canEdit={canEdit}
+        onEdit={openEdit}
       />
     </div>
   )
