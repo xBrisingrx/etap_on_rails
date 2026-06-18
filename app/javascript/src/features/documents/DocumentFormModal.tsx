@@ -26,7 +26,6 @@ const documentSchema = z
     observations: z.string().trim().optional().or(z.literal('')),
     renewal_methodology: z.string().trim().optional().or(z.literal('')),
     start_date: z.string().optional().or(z.literal('')),
-    end_date: z.string().optional().or(z.literal('')),
   })
   .refine((data) => !data.expires || (data.days_of_validity ?? 0) > 0, {
     path: ['days_of_validity'],
@@ -62,6 +61,7 @@ export function DocumentFormModal({ documentId, open, onClose, canEdit, dType }:
     handleSubmit,
     reset,
     watch,
+    setValue,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<z.input<typeof documentSchema>, unknown, DocumentForm>({
@@ -78,11 +78,26 @@ export function DocumentFormModal({ documentId, open, onClose, canEdit, dType }:
       observations: '',
       renewal_methodology: '',
       start_date: '',
-      end_date: '',
     },
   })
 
   const expires = watch('expires')
+  const expirationTypeId = watch('expiration_type_id')
+
+  // Período seleccionado. "Otro" se modela con days 0/nulo (igual que el legacy):
+  // sólo en ese caso los días de validez se editan a mano; los períodos fijos
+  // (Anual, Mensual…) definen los días automáticamente y bloquean el campo.
+  const selectedType = expirationTypes.find((e) => e.id === Number(expirationTypeId))
+  const daysFixedByType = expires && !!selectedType?.days
+  const daysEditable = canEdit && expires && !!selectedType && !selectedType.days
+
+  // Al elegir un período fijo, sincroniza los días de validez con los del tipo.
+  useEffect(() => {
+    if (daysFixedByType && selectedType?.days) {
+      setValue('days_of_validity', selectedType.days, { shouldValidate: true })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [expirationTypeId, expires])
 
   useEffect(() => {
     if (!open) return
@@ -98,7 +113,6 @@ export function DocumentFormModal({ documentId, open, onClose, canEdit, dType }:
       observations: document?.observations ?? '',
       renewal_methodology: document?.renewal_methodology ?? '',
       start_date: document?.start_date ?? '',
-      end_date: document?.end_date ?? '',
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, document])
@@ -171,10 +185,11 @@ export function DocumentFormModal({ documentId, open, onClose, canEdit, dType }:
             <Input
               id="days_of_validity"
               type="number"
-              disabled={!canEdit || !expires}
+              disabled={!daysEditable}
               aria-invalid={!!errors.days_of_validity}
               {...register('days_of_validity')}
             />
+            {daysFixedByType && <p className="text-xs text-muted-foreground">Definido por el período seleccionado.</p>}
             {errors.days_of_validity && <p className="text-sm text-destructive">{errors.days_of_validity.message}</p>}
           </div>
 
@@ -213,11 +228,6 @@ export function DocumentFormModal({ documentId, open, onClose, canEdit, dType }:
           <div className="space-y-2">
             <Label htmlFor="start_date">Fecha de inicio</Label>
             <Input id="start_date" type="date" disabled={!canEdit} {...register('start_date')} />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="end_date">Fecha de fin</Label>
-            <Input id="end_date" type="date" disabled={!canEdit} {...register('end_date')} />
           </div>
 
           <div className="col-span-2 space-y-2">
