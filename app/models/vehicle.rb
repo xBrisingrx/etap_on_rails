@@ -14,7 +14,8 @@ class Vehicle < ApplicationRecord
 
   has_many_attached :images
 
-  validates :code, presence: true, uniqueness: { case_sensitive: false }
+  # El legacy permite codes repetidos (mismo vehículo cargado dos veces), así que sólo presencia.
+  validates :code, presence: true
   validates :year, numericality: { only_integer: true, greater_than: 1900 }, allow_blank: true
 
   scope :actives,   -> { where(active: true) }

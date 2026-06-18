@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_18_070003) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_18_090001) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -273,7 +273,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_18_070003) do
     t.bigint "vehicle_model_id", null: false
     t.bigint "vehicle_type_id", null: false
     t.integer "year"
-    t.index ["code"], name: "index_vehicles_on_code", unique: true
+    t.index ["code"], name: "index_vehicles_on_code"
     t.index ["company_id"], name: "index_vehicles_on_company_id"
     t.index ["domain"], name: "index_vehicles_on_domain"
     t.index ["vehicle_location_id"], name: "index_vehicles_on_vehicle_location_id"

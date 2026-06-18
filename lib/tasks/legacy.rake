@@ -109,6 +109,104 @@ namespace :legacy do
     puts "Importadas: #{Person.count} personas (#{Person.actives.count} activas)."
   end
 
+  def bump_autoincrement(table, max_id)
+    ActiveRecord::Base.connection.execute("ALTER TABLE #{table} AUTO_INCREMENT = #{max_id.to_i + 1}")
+  end
+
+  # Inserta un catálogo simple (name, description, active) preservando IDs.
+  def import_simple_catalog(model, table, legacy, now)
+    rows = legacy.select_all("SELECT id, name, description, active, created_at, updated_at FROM #{table} ORDER BY id").to_a
+    data = rows.map do |r|
+      { id: r["id"], name: r["name"], description: r["description"], active: r["active"],
+        created_at: r["created_at"] || now, updated_at: r["updated_at"] || now }
+    end
+    data.each_slice(500) { |b| model.insert_all!(b) }
+    bump_autoincrement(model.table_name, model.maximum(:id))
+    data.size
+  end
+
+  desc "Importa catálogos de vehículos y vehículos desde el legacy"
+  task import_vehicles: :environment do
+    abort "Solo en development." unless Rails.env.development?
+    legacy = legacy_connection
+    now = Time.current
+
+    models_raw = legacy.select_all(<<~SQL).to_a
+      SELECT id, name, description, active, vehicle_brand_id, created_at, updated_at
+      FROM vehicle_models ORDER BY id
+    SQL
+
+    # Cantidad de vencimientos por vehículo en el legacy.
+    renov_counts = Hash.new(0)
+    legacy.select_all(<<~SQL).each { |r| renov_counts[r["vehicle_id"]] = r["cnt"].to_i }
+      SELECT ad.assignated_id AS vehicle_id, COUNT(dr.id) AS cnt
+      FROM document_renovations dr
+      JOIN assignments_documents ad ON ad.id = dr.assignments_document_id
+      WHERE ad.assignated_type = 'Vehicle'
+      GROUP BY ad.assignated_id
+    SQL
+
+    # Vehículos ordenados por code (activo primero). Por cada code conservamos el
+    # principal; los duplicados sólo si tienen vencimientos (si no, se saltean).
+    vehicles_raw = legacy.select_all(<<~SQL).to_a
+      SELECT id, code, domain, chassis, engine, seats, year, observations, active,
+             vehicle_type_id, vehicle_model_id, vehicle_location_id, company_id, created_at, updated_at
+      FROM vehicles ORDER BY code, active DESC, id
+    SQL
+    seen = {}
+    skipped = []
+    vehicles = vehicles_raw.each_with_object([]) do |v, kept|
+      if seen[v["code"]] # es un duplicado
+        if renov_counts[v["id"]] > 0
+          kept << v # tiene vencimientos: lo conservamos
+        else
+          skipped << v["id"] # sin vencimientos: lo salteamos
+        end
+      else
+        seen[v["code"]] = true
+        kept << v
+      end
+    end
+    puts "Legacy: #{vehicles.size} vehículos a importar." \
+         "#{" Saltados (duplicado sin vencimientos): #{skipped.join(', ')}" if skipped.any?}"
+
+    ActiveRecord::Base.transaction do
+      # Limpiar vehículos y catálogos de prueba (modelos antes que marcas por la FK).
+      purge_assignments_for(%w[Vehicle])
+      Vehicle.delete_all
+      VehicleModel.delete_all
+      VehicleBrand.delete_all
+      VehicleType.delete_all
+      VehicleLocation.delete_all
+
+      b = import_simple_catalog(VehicleBrand,    "vehicle_brands",    legacy, now)
+      t = import_simple_catalog(VehicleType,     "vehicle_types",     legacy, now)
+      l = import_simple_catalog(VehicleLocation, "vehicle_locations", legacy, now)
+
+      model_rows = models_raw.map do |m|
+        { id: m["id"], name: m["name"], description: m["description"], active: m["active"],
+          vehicle_brand_id: m["vehicle_brand_id"], created_at: m["created_at"] || now, updated_at: m["updated_at"] || now }
+      end
+      model_rows.each_slice(500) { |batch| VehicleModel.insert_all!(batch) }
+      bump_autoincrement("vehicle_models", VehicleModel.maximum(:id))
+
+      vehicle_rows = vehicles.map do |v|
+        { id: v["id"], code: v["code"], domain: v["domain"], chassis: v["chassis"], engine: v["engine"],
+          seats: v["seats"], year: v["year"], observations: v["observations"], active: v["active"],
+          vehicle_type_id: v["vehicle_type_id"], vehicle_model_id: v["vehicle_model_id"],
+          vehicle_location_id: v["vehicle_location_id"],
+          company_id: (v["company_id"] == 6 ? 5 : v["company_id"]), # la empresa 6 se mapea a la 5
+          created_at: v["created_at"] || now, updated_at: v["updated_at"] || now }
+      end
+      vehicle_rows.each_slice(500) { |batch| Vehicle.insert_all!(batch) }
+      bump_autoincrement("vehicles", Vehicle.maximum(:id))
+
+      puts "Catálogos: #{b} marcas, #{t} tipos, #{l} ubicaciones, #{VehicleModel.count} modelos."
+    end
+
+    puts "Importados: #{Vehicle.count} vehículos (#{Vehicle.actives.count} activos)."
+  end
+
   desc "Importa empresas y personas (en orden)"
   task import_all: %i[import_companies import_people]
 end
