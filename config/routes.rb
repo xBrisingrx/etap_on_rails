@@ -1,0 +1,60 @@
+Rails.application.routes.draw do
+  resource :session
+  resources :passwords, param: :token
+
+  get "up" => "rails/health#show", as: :rails_health_check
+
+  namespace :api do
+    namespace :v1 do
+      get    "me",      to: "sessions#me"
+      post   "session", to: "sessions#create"
+      delete "session", to: "sessions#destroy"
+
+      # Recursos con baja lógica: `enable` reactiva un registro inactivo.
+      concern :activable do
+        member { patch :enable }
+      end
+
+      resources :companies, concerns: :activable
+      resources :people,    concerns: :activable
+      resources :profiles, concerns: :activable do
+        # Documentos del perfil (se gestionan desde la vista del perfil).
+        resources :documents_profiles, only: %i[index create destroy]
+      end
+      resources :documents, concerns: :activable
+      resources :users,     concerns: :activable
+
+      # Catálogos de vehículos
+      resources :vehicle_types,     concerns: :activable
+      resources :vehicle_brands,    concerns: :activable
+      resources :vehicle_locations, concerns: :activable
+      resources :vehicle_models,    concerns: :activable
+
+      resources :vehicles, concerns: :activable do
+        member do
+          delete "images/:image_id", action: :delete_image, as: :image
+        end
+      end
+
+      # Asignaciones (perfiles y documentos a personas/vehículos)
+      resources :assignments_profiles, only: %i[index create destroy] do
+        member { patch :reactivate }
+      end
+      resources :assignments_documents, only: %i[index create destroy] do
+        resources :document_renovations, only: %i[index create destroy]
+      end
+
+      # Registro de eventos (auditoría), sólo lectura.
+      resources :events, only: %i[index show]
+    end
+  end
+
+  root "home#index"
+
+  get "*path", to: "home#index", constraints: ->(req) {
+    !req.path.starts_with?("/api/") &&
+      !req.path.starts_with?("/rails/") &&
+      !req.path.starts_with?("/vite-dev/") &&
+      !req.path.starts_with?("/up")
+  }
+end

@@ -1,0 +1,177 @@
+import { Outlet, Link, useLocation } from 'react-router-dom'
+import {
+  LogOut,
+  FileText,
+  Users,
+  Building2,
+  IdCard,
+  FileBadge,
+  Car,
+  Tags,
+  Boxes,
+  MapPin,
+  Shapes,
+  ClipboardList,
+  FileCheck,
+  type LucideIcon,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+  navigationMenuTriggerStyle,
+} from '@/components/ui/navigation-menu'
+import { useAuth } from '@/lib/auth'
+import { cn } from '@/lib/utils'
+
+interface SubItem {
+  to: string
+  label: string
+  desc: string
+  icon: LucideIcon
+  exact?: boolean
+}
+
+// Cada sección (Personas / Vehículos) discrimina su d_type por la URL.
+const SECTIONS: { label: string; prefix: string; items: SubItem[] }[] = [
+  {
+    label: 'Personas',
+    prefix: '/personas',
+    items: [
+      { to: '/personas', label: 'Personas', desc: 'Listado de personas', icon: Users, exact: true },
+      { to: '/personas/empresas', label: 'Empresas', desc: 'Empresas del personal', icon: Building2 },
+      { to: '/personas/perfiles', label: 'Perfiles', desc: 'Perfiles (roles)', icon: IdCard },
+      { to: '/personas/documentos', label: 'Documentos', desc: 'Documentación requerida', icon: FileBadge },
+      { to: '/personas/asignar-perfiles', label: 'Asignar perfiles', desc: 'Perfiles por persona', icon: ClipboardList },
+      { to: '/personas/asignar-documentos', label: 'Asignar documentos', desc: 'Documentación por persona', icon: FileCheck },
+    ],
+  },
+  {
+    label: 'Vehículos',
+    prefix: '/vehiculos',
+    items: [
+      { to: '/vehiculos', label: 'Vehículos', desc: 'Listado de vehículos', icon: Car, exact: true },
+      { to: '/vehiculos/empresas', label: 'Empresas', desc: 'Empresas de la flota', icon: Building2 },
+      { to: '/vehiculos/perfiles', label: 'Perfiles', desc: 'Perfiles (roles)', icon: IdCard },
+      { to: '/vehiculos/documentos', label: 'Documentos', desc: 'Documentación requerida', icon: FileBadge },
+      { to: '/vehiculos/asignar-perfiles', label: 'Asignar perfiles', desc: 'Perfiles por vehículo', icon: ClipboardList },
+      { to: '/vehiculos/asignar-documentos', label: 'Asignar documentos', desc: 'Documentación por vehículo', icon: FileCheck },
+      { to: '/vehiculos/tipos', label: 'Tipos', desc: 'Tipos de vehículo', icon: Shapes },
+      { to: '/vehiculos/marcas', label: 'Marcas', desc: 'Marcas', icon: Tags },
+      { to: '/vehiculos/modelos', label: 'Modelos', desc: 'Modelos por marca', icon: Boxes },
+      { to: '/vehiculos/ubicaciones', label: 'Ubicaciones', desc: 'Lugares de patentamiento', icon: MapPin },
+    ],
+  },
+  {
+    label: 'Vencimientos',
+    prefix: '/vencimientos',
+    items: [
+      { to: '/vencimientos/personas', label: 'Personas', desc: 'Vencimientos por persona', icon: Users },
+      { to: '/vencimientos/vehiculos', label: 'Vehículos', desc: 'Vencimientos por vehículo', icon: Car },
+    ],
+  },
+]
+
+export function AppLayout() {
+  const { user, logout } = useAuth()
+  const location = useLocation()
+  const isAdmin = user?.role === 'admin'
+  const path = location.pathname
+
+  const isActive = (prefix: string) => path.startsWith(prefix)
+
+  return (
+    <div className="min-h-screen bg-muted/30">
+      <header className="border-b bg-background">
+        <div className="container mx-auto flex h-14 items-center justify-between px-4">
+          <Link to="/personas" className="flex items-center gap-2 font-semibold">
+            <FileText className="size-5 text-primary" />
+            <span>Etap on Rails</span>
+          </Link>
+
+          <NavigationMenu>
+            <NavigationMenuList>
+              {SECTIONS.map((section) => (
+                <NavigationMenuItem key={section.prefix}>
+                  <NavigationMenuTrigger data-active={isActive(section.prefix) || undefined}>
+                    {section.label}
+                  </NavigationMenuTrigger>
+                  <NavigationMenuContent>
+                    <ul className="grid w-[320px] gap-1 p-2">
+                      {section.items.map(({ to, label, desc, icon: Icon, exact }) => {
+                        const active = exact ? path === to : isActive(to)
+                        return (
+                          <li key={to}>
+                            <NavigationMenuLink asChild>
+                              <Link
+                                to={to}
+                                className="flex items-start gap-3 rounded-md p-3 hover:bg-accent"
+                                data-active={active || undefined}
+                              >
+                                <Icon className="mt-0.5 size-4 text-primary" />
+                                <div>
+                                  <div className="text-sm font-medium">{label}</div>
+                                  <div className="text-xs text-muted-foreground">{desc}</div>
+                                </div>
+                              </Link>
+                            </NavigationMenuLink>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </NavigationMenuContent>
+                </NavigationMenuItem>
+              ))}
+
+              {isAdmin && (
+                <>
+                  <NavigationMenuItem>
+                    <NavigationMenuLink asChild active={isActive('/usuarios')}>
+                      <Link
+                        to="/usuarios"
+                        className={cn(navigationMenuTriggerStyle())}
+                        data-active={isActive('/usuarios') || undefined}
+                      >
+                        Usuarios
+                      </Link>
+                    </NavigationMenuLink>
+                  </NavigationMenuItem>
+                  <NavigationMenuItem>
+                    <NavigationMenuLink asChild active={isActive('/eventos')}>
+                      <Link
+                        to="/eventos"
+                        className={cn(navigationMenuTriggerStyle())}
+                        data-active={isActive('/eventos') || undefined}
+                      >
+                        Eventos
+                      </Link>
+                    </NavigationMenuLink>
+                  </NavigationMenuItem>
+                </>
+              )}
+            </NavigationMenuList>
+          </NavigationMenu>
+
+          <div className="flex items-center gap-3 border-l pl-4">
+            <div className="text-right text-sm">
+              <div className="font-medium">{user?.name}</div>
+              <div className="text-xs text-muted-foreground">
+                @{user?.username} · <span className="capitalize">{user?.role}</span>
+              </div>
+            </div>
+            <Button size="icon" variant="ghost" onClick={() => logout()} title="Salir">
+              <LogOut className="size-4" />
+            </Button>
+          </div>
+        </div>
+      </header>
+      <main className="container mx-auto px-4 py-6">
+        <Outlet />
+      </main>
+    </div>
+  )
+}

@@ -1,0 +1,192 @@
+import { useEffect } from 'react'
+import { useForm } from 'react-hook-form'
+import { z } from 'zod'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import type { DType } from '@/types'
+import { useDocument, useSaveDocument } from './useDocuments'
+
+const documentSchema = z
+  .object({
+    name: z.string().trim().min(2, 'Mínimo 2 caracteres'),
+    d_type: z.enum(['people', 'vehicles']),
+    description: z.string().trim().optional().or(z.literal('')),
+    expires: z.boolean(),
+    days_of_validity: z.coerce.number().int().optional(),
+    monthly_summary: z.boolean(),
+    observations: z.string().trim().optional().or(z.literal('')),
+    renewal_methodology: z.string().trim().optional().or(z.literal('')),
+    start_date: z.string().optional().or(z.literal('')),
+    end_date: z.string().optional().or(z.literal('')),
+  })
+  .refine((data) => !data.expires || (data.days_of_validity ?? 0) > 0, {
+    path: ['days_of_validity'],
+    message: 'Obligatorio si el documento vence',
+  })
+type DocumentForm = z.output<typeof documentSchema>
+
+interface Props {
+  documentId: number | null // null = nuevo
+  open: boolean
+  onClose: () => void
+  canEdit: boolean
+  dType: DType // se fija por la sección (Personas/Vehículos); va como campo oculto
+}
+
+const inputClassName =
+  'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50'
+
+export function DocumentFormModal({ documentId, open, onClose, canEdit, dType }: Props) {
+  const isEdit = documentId !== null
+  const { data: document } = useDocument(isEdit ? documentId : null)
+  const saveDocument = useSaveDocument()
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    watch,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<z.input<typeof documentSchema>, unknown, DocumentForm>({
+    resolver: zodResolver(documentSchema),
+    defaultValues: {
+      name: '',
+      d_type: dType,
+      description: '',
+      expires: false,
+      days_of_validity: 1,
+      monthly_summary: true,
+      observations: '',
+      renewal_methodology: '',
+      start_date: '',
+      end_date: '',
+    },
+  })
+
+  const expires = watch('expires')
+
+  useEffect(() => {
+    if (!open) return
+    reset({
+      name: document?.name ?? '',
+      d_type: document?.d_type ?? dType,
+      description: document?.description ?? '',
+      expires: document?.expires ?? false,
+      days_of_validity: document?.days_of_validity ?? 1,
+      monthly_summary: document?.monthly_summary ?? true,
+      observations: document?.observations ?? '',
+      renewal_methodology: document?.renewal_methodology ?? '',
+      start_date: document?.start_date ?? '',
+      end_date: document?.end_date ?? '',
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, document])
+
+  const onValid = handleSubmit(async (data) => {
+    try {
+      const saved = await saveDocument.mutateAsync({ id: isEdit ? documentId! : undefined, document: data })
+      toast.success(isEdit ? 'Documento actualizado' : 'Documento creado', { description: saved.name })
+      onClose()
+    } catch (err: any) {
+      const msgs: string[] = err.response?.data?.errors ?? ['Error desconocido']
+      setError('root.serverError', { type: 'server', message: msgs.join(' · ') })
+      toast.error('No se pudo guardar')
+    }
+  })
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-2xl" onInteractOutside={(e) => e.preventDefault()}>
+        <DialogHeader>
+          <DialogTitle>{isEdit ? 'Editar documento' : 'Nuevo documento'}</DialogTitle>
+          <DialogDescription>Completá los datos del documento.</DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={onValid} className="grid grid-cols-2 gap-4" noValidate>
+          <div className="space-y-2">
+            <Label htmlFor="name">Nombre</Label>
+            <Input id="name" disabled={!canEdit} aria-invalid={!!errors.name} {...register('name')} />
+            {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
+          </div>
+
+          <input type="hidden" {...register('d_type')} />
+
+          <div className="space-y-2">
+            <Label htmlFor="description">Descripción</Label>
+            <Input id="description" disabled={!canEdit} {...register('description')} />
+          </div>
+
+          <div className="flex items-center gap-2 pt-7">
+            <input id="expires" type="checkbox" disabled={!canEdit} {...register('expires')} />
+            <Label htmlFor="expires">¿Vence?</Label>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="days_of_validity">Días de validez</Label>
+            <Input
+              id="days_of_validity"
+              type="number"
+              disabled={!canEdit || !expires}
+              aria-invalid={!!errors.days_of_validity}
+              {...register('days_of_validity')}
+            />
+            {errors.days_of_validity && <p className="text-sm text-destructive">{errors.days_of_validity.message}</p>}
+          </div>
+
+          <div className="flex items-center gap-2 pt-7">
+            <input id="monthly_summary" type="checkbox" disabled={!canEdit} {...register('monthly_summary')} />
+            <Label htmlFor="monthly_summary">Incluir en resumen mensual</Label>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="start_date">Fecha de inicio</Label>
+            <Input id="start_date" type="date" disabled={!canEdit} {...register('start_date')} />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="end_date">Fecha de fin</Label>
+            <Input id="end_date" type="date" disabled={!canEdit} {...register('end_date')} />
+          </div>
+
+          <div className="col-span-2 space-y-2">
+            <Label htmlFor="observations">Observaciones</Label>
+            <textarea id="observations" rows={3} disabled={!canEdit} className={inputClassName} {...register('observations')} />
+          </div>
+
+          <div className="col-span-2 space-y-2">
+            <Label htmlFor="renewal_methodology">Metodología de renovación</Label>
+            <textarea
+              id="renewal_methodology"
+              rows={3}
+              disabled={!canEdit}
+              className={inputClassName}
+              {...register('renewal_methodology')}
+            />
+          </div>
+
+          {errors.root?.serverError && (
+            <div className="col-span-2 rounded bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {errors.root.serverError.message}
+            </div>
+          )}
+
+          <DialogFooter className="col-span-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cerrar
+            </Button>
+            {canEdit && (
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? 'Guardando…' : 'Guardar'}
+              </Button>
+            )}
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

@@ -1,0 +1,38 @@
+# MySQL. Versions 5.6.4 and up are supported.
+#
+# Las credenciales se toman de config/local_env.yml (no versionado),
+# cargado en config/application.rb antes de evaluar este archivo.
+#
+default: &default
+  adapter: mysql2
+  encoding: utf8mb4
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  username: <%= ENV["DB_USERNAME_DEVELOPMENT"] %>
+  password: <%= ENV["DB_PASSWORD_DEVELOPMENT"] %>
+  socket: /var/run/mysqld/mysqld.sock
+
+development:
+  <<: *default
+  database: etap_on_rails_development
+
+# Warning: The database defined as "test" will be erased and
+# re-generated from your development database when you run "rake".
+# Do not set this db to the same as development or production.
+test:
+  <<: *default
+  database: etap_on_rails_test
+
+production:
+  primary: &primary_production
+    <<: *default
+    database: etap_on_rails_production
+    username: etap_on_rails
+    password: <%= ENV["ETAP_ON_RAILS_DATABASE_PASSWORD"] %>
+  cache:
+    <<: *primary_production
+    database: etap_on_rails_production_cache
+    migrations_paths: db/cache_migrate
+  queue:
+    <<: *primary_production
+    database: etap_on_rails_production_queue
+    migrations_paths: db/queue_migrate

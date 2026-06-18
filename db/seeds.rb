@@ -1,0 +1,115 @@
+# Datos de ejemplo. Idempotente: se puede correr varias veces.
+
+puts "Creating users..."
+User.find_or_create_by!(email_address: "admin@example.com") do |u|
+  u.name     = "Administrador"
+  u.username = "admin"
+  u.password = "password123"
+  u.role     = :admin
+end
+
+User.find_or_create_by!(email_address: "consulta@example.com") do |u|
+  u.name     = "Usuario consulta"
+  u.username = "consulta"
+  u.password = "password123"
+  u.role     = :user
+end
+puts "Created #{User.count} users"
+
+puts "Creating companies..."
+empresas = [
+  ["Transporte del Sur S.A.", "Empresa de logística y transporte"],
+  ["Constructora Andina",     "Obras civiles e infraestructura"],
+  ["AgroPampa SRL",           "Producción agropecuaria"]
+]
+empresas.each do |name, description|
+  Company.find_or_create_by!(name: name, d_type: :people) do |c|
+    c.description = description
+  end
+end
+puts "Created #{Company.d_type_people.count} companies"
+
+puts "Creating profiles..."
+[
+  ["Operario de planta",  "0010"],
+  ["Chofer profesional",  "0020"],
+  ["Administrativo",      "0030"]
+].each do |name, code|
+  Profile.find_or_create_by!(name: name, d_type: :people) do |p|
+    p.code       = code
+    p.start_date = Date.current
+  end
+end
+puts "Created #{Profile.d_type_people.count} profiles"
+
+puts "Creating documents..."
+[
+  { name: "DNI",                          expires: false },
+  { name: "Licencia de conducir",         expires: true,  days_of_validity: 365 },
+  { name: "Examen preocupacional",        expires: true,  days_of_validity: 180 },
+  { name: "Curso de seguridad e higiene", expires: true,  days_of_validity: 365 }
+].each do |attrs|
+  Document.find_or_create_by!(name: attrs[:name], d_type: :people) do |d|
+    d.expires          = attrs[:expires]
+    d.days_of_validity = attrs[:days_of_validity] || 1
+  end
+end
+puts "Created #{Document.d_type_people.count} documents"
+
+if Person.count.zero?
+  puts "Creating people..."
+  company = Company.d_type_people.first
+  data = [
+    [1001, "Ana",      "García",    "30111222", "Argentina"],
+    [1002, "Bruno",    "López",     "28999333", "Argentina"],
+    [1003, "Carla",    "Martínez",  "32555111", "Argentina"],
+    [1004, "Diego",    "Sánchez",   "31222999", "Argentina"],
+    [1005, "Elena",    "Rodríguez", "29888777", "Uruguay"],
+    [1006, "Federico", "Pérez",     "33444555", "Argentina"],
+    [1007, "Gabriela", "Romero",    "27666444", "Chile"],
+    [1008, "Hugo",     "Torres",    "34111888", "Argentina"]
+  ]
+  data.each do |file, name, last_name, dni, nationality|
+    Person.create!(
+      file: file, name: name, last_name: last_name, dni: dni,
+      nationality: nationality, company: company, start_activity: Date.current
+    )
+  end
+  puts "Created #{Person.count} people"
+end
+
+puts "Creating vehicle company..."
+veh_company = Company.find_or_create_by!(name: "Flota Corporativa", d_type: :vehicles) do |c|
+  c.description = "Vehículos de la empresa"
+end
+
+puts "Creating vehicle catalogs..."
+{ "Toyota" => %w[Hilux Corolla], "Ford" => %w[Ranger Focus], "Volkswagen" => %w[Amarok Gol] }.each do |brand_name, models|
+  brand = VehicleBrand.find_or_create_by!(name: brand_name)
+  models.each { |m| VehicleModel.find_or_create_by!(name: m, vehicle_brand: brand) }
+end
+["Auto", "Camioneta", "Camión", "Utilitario"].each { |n| VehicleType.find_or_create_by!(name: n) }
+["Buenos Aires", "Córdoba", "Mendoza"].each { |n| VehicleLocation.find_or_create_by!(name: n) }
+puts "Created #{VehicleBrand.count} brands, #{VehicleModel.count} models, " \
+     "#{VehicleType.count} types, #{VehicleLocation.count} locations"
+
+if Vehicle.count.zero?
+  puts "Creating vehicles..."
+  tipo  = VehicleType.find_by(name: "Camioneta")
+  loc   = VehicleLocation.first
+  [
+    ["V-001", "AB123CD", 2022, VehicleModel.find_by(name: "Hilux")],
+    ["V-002", "AC456EF", 2021, VehicleModel.find_by(name: "Ranger")],
+    ["V-003", "AD789GH", 2023, VehicleModel.find_by(name: "Amarok")]
+  ].each do |code, domain, year, model|
+    Vehicle.create!(
+      code: code, domain: domain, year: year, vehicle_model: model,
+      vehicle_type: tipo, vehicle_location: loc, company: veh_company
+    )
+  end
+  puts "Created #{Vehicle.count} vehicles"
+end
+
+puts "\nDone."
+puts "Login: admin    / password123   (admin, CRUD completo)"
+puts "       consulta / password123   (solo lectura)"
