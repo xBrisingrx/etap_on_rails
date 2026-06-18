@@ -7,7 +7,7 @@ module Api
       def index
         authorize Document
         scope = filter_dtype(filter_active(policy_scope(Document)))
-                .includes(:document_category, :expiration_type).search(params[:q]).order(:name)
+                .includes(:document_category, :expiration_type).search(params[:q]).order(active: :desc).order(:name)
         @pagy, @documents = pagy(scope, limit: per_page)
         render json: { data: @documents.map { |d| serialize(d) }, meta: pagy_metadata(@pagy) }
       end

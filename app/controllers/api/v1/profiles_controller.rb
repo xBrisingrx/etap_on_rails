@@ -6,7 +6,7 @@ module Api
       # GET /api/v1/profiles?q=&active=&page=&per_page=
       def index
         authorize Profile
-        scope = filter_dtype(filter_active(policy_scope(Profile))).search(params[:q]).order(:name)
+        scope = filter_dtype(filter_active(policy_scope(Profile))).search(params[:q]).order(active: :desc).order(:name)
         @pagy, @profiles = pagy(scope, limit: per_page)
         render json: { data: @profiles.map { |p| serialize(p) }, meta: pagy_metadata(@pagy) }
       end
