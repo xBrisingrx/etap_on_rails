@@ -6,9 +6,10 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ProfileFormModal } from '@/features/profiles/ProfileFormModal'
+import { ProfileDetailSheet } from '@/features/profiles/ProfileDetailSheet'
 import { useProfiles, useDisableProfile, useEnableProfile } from '@/features/profiles/useProfiles'
 import { useAuth } from '@/lib/auth'
-import type { DType } from '@/types'
+import type { DType, Profile } from '@/types'
 
 export function ProfilesPage({ dType = 'people' }: { dType?: DType }) {
   const { user } = useAuth()
@@ -20,6 +21,7 @@ export function ProfilesPage({ dType = 'people' }: { dType?: DType }) {
   const [perPage, setPerPage] = useState(10)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
+  const [detailProfile, setDetailProfile] = useState<Profile | null>(null)
 
   const { data, isLoading } = useProfiles({ q, active, d_type: dType, page, per_page: perPage })
   const disableProfile = useDisableProfile()
@@ -119,7 +121,11 @@ export function ProfilesPage({ dType = 'people' }: { dType?: DType }) {
               </TableRow>
             ) : (
               data?.data.map((p) => (
-                <TableRow key={p.id} className={p.active ? '' : 'opacity-60'}>
+                <TableRow
+                  key={p.id}
+                  className={`cursor-pointer ${p.active ? '' : 'opacity-60'}`}
+                  onClick={() => setDetailProfile(p)}
+                >
                   <TableCell className="font-medium">{p.name}</TableCell>
                   <TableCell className="max-w-xs truncate text-muted-foreground" title={p.description ?? ''}>
                     {p.description || '—'}
@@ -133,8 +139,8 @@ export function ProfilesPage({ dType = 'people' }: { dType?: DType }) {
                   <TableCell className="text-center">
                     <Badge variant={p.active ? 'default' : 'secondary'}>{p.active ? 'Activo' : 'Inactivo'}</Badge>
                   </TableCell>
-                  <TableCell className="text-right">
-                    <Button size="icon" variant="ghost" onClick={() => openEdit(p.id)} title="Ver / editar">
+                  <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                    <Button size="icon" variant="ghost" onClick={() => openEdit(p.id)} title="Editar">
                       <Pencil className="size-4" />
                     </Button>
                     {canEdit &&
@@ -196,6 +202,14 @@ export function ProfilesPage({ dType = 'people' }: { dType?: DType }) {
         onClose={() => setModalOpen(false)}
         canEdit={canEdit}
         dType={dType}
+      />
+
+      <ProfileDetailSheet
+        profile={detailProfile}
+        open={detailProfile !== null}
+        onClose={() => setDetailProfile(null)}
+        canEdit={canEdit}
+        onEdit={openEdit}
       />
     </div>
   )
