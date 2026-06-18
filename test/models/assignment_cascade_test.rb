@@ -4,8 +4,8 @@ class AssignmentCascadeTest < ActiveSupport::TestCase
   setup do
     @company   = Company.create!(name: "C", d_type: :people)
     @person    = Person.create!(file: 1, name: "Aa", last_name: "Bb", company: @company)
-    @profile_a = Profile.create!(name: "PA", code: "1", d_type: :people)
-    @profile_b = Profile.create!(name: "PB", code: "2", d_type: :people)
+    @profile_a = Profile.create!(name: "PA", d_type: :people)
+    @profile_b = Profile.create!(name: "PB", d_type: :people)
     @category = DocumentCategory.create!(name: "Cat")
     @dni  = Document.create!(name: "DNI", d_type: :people, document_category: @category)
     @exam = Document.create!(name: "Examen", d_type: :people, document_category: @category)

@@ -8,10 +8,6 @@ class Profile < ApplicationRecord
 
   validates :name, presence: true, uniqueness: { scope: :d_type, case_sensitive: false }
   validates :d_type, presence: true
-  validates :code,
-            presence: true,
-            uniqueness: true,
-            format: { with: /\A\d{1,4}\z/, message: "solo números (hasta 4 dígitos)" }
   # Al dar de baja un perfil hay que indicar desde cuándo deja de usarse.
   validates :end_date, presence: true, unless: :active?
 
@@ -20,7 +16,7 @@ class Profile < ApplicationRecord
   scope :search, ->(query) {
     next all if query.blank?
     q = "%#{sanitize_sql_like(query)}%"
-    where("name LIKE ? OR code LIKE ? OR description LIKE ?", q, q, q)
+    where("name LIKE ? OR description LIKE ?", q, q)
   }
 
   # Baja lógica (requiere fecha de fin).

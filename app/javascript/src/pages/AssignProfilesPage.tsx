@@ -43,7 +43,7 @@ export function AssignProfilesPage({ assignatedType, dType }: Props) {
   const disableAssignment = useDisableAssignmentProfile()
   const reactivateAssignment = useReactivateAssignmentProfile()
 
-  const profileOptions = profiles.map((p) => ({ value: p.id, label: `${p.code} · ${p.name}` }))
+  const profileOptions = profiles.map((p) => ({ value: p.id, label: p.name }))
 
   function onAdd() {
     if (!target || !profileId) return
@@ -107,7 +107,6 @@ export function AssignProfilesPage({ assignatedType, dType }: Props) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Código</TableHead>
                 <TableHead>Perfil</TableHead>
                 <TableHead>Inicio</TableHead>
                 <TableHead className="text-center">Estado</TableHead>
@@ -117,21 +116,20 @@ export function AssignProfilesPage({ assignatedType, dType }: Props) {
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground">
+                  <TableCell colSpan={4} className="text-center text-muted-foreground">
                     Cargando…
                   </TableCell>
                 </TableRow>
               ) : assignments.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground">
+                  <TableCell colSpan={4} className="text-center text-muted-foreground">
                     Sin perfiles asignados.
                   </TableCell>
                 </TableRow>
               ) : (
                 assignments.map((a) => (
                   <TableRow key={a.id} className={a.active ? '' : 'opacity-60'}>
-                    <TableCell className="font-medium">{a.profile.code}</TableCell>
-                    <TableCell>{a.profile.name}</TableCell>
+                    <TableCell className="font-medium">{a.profile.name}</TableCell>
                     <TableCell className="text-muted-foreground">{a.start_date || '—'}</TableCell>
                     <TableCell className="text-center">
                       <Badge variant={a.active ? 'default' : 'secondary'}>{a.active ? 'Activo' : 'Inactivo'}</Badge>

@@ -98,7 +98,6 @@ export function VencimientosPage({ assignatedType }: Props) {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Código</TableHead>
                   <TableHead>Perfil</TableHead>
                   <TableHead>Inicio</TableHead>
                 </TableRow>
@@ -106,13 +105,12 @@ export function VencimientosPage({ assignatedType }: Props) {
               <TableBody>
                 {profiles.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={3} className="text-center text-muted-foreground">Sin perfiles asignados.</TableCell>
+                    <TableCell colSpan={2} className="text-center text-muted-foreground">Sin perfiles asignados.</TableCell>
                   </TableRow>
                 ) : (
                   profiles.map((p) => (
                     <TableRow key={p.id}>
-                      <TableCell className="font-medium">{p.profile.code}</TableCell>
-                      <TableCell>{p.profile.name}</TableCell>
+                      <TableCell className="font-medium">{p.profile.name}</TableCell>
                       <TableCell className="text-muted-foreground">{p.start_date || '—'}</TableCell>
                     </TableRow>
                   ))

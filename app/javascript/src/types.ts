@@ -52,7 +52,6 @@ export interface Profile {
   id: number
   d_type: DType
   name: string
-  code: string
   description: string | null
   start_date: string | null
   end_date: string | null
@@ -110,7 +109,7 @@ export type AssignatedType = 'Person' | 'Vehicle'
 
 export interface AssignmentProfile {
   id: number
-  profile: { id: number; name: string; code: string }
+  profile: { id: number; name: string }
   start_date: string | null
   end_date: string | null
   active: boolean

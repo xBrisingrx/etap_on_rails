@@ -73,7 +73,7 @@ module Api
       def serialize(ap)
         {
           id: ap.id,
-          profile: { id: ap.profile_id, name: ap.profile.name, code: ap.profile.code },
+          profile: { id: ap.profile_id, name: ap.profile.name },
           start_date: ap.start_date,
           end_date: ap.end_date,
           active: ap.active,

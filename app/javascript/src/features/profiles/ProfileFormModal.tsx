@@ -17,7 +17,6 @@ import { useDocumentOptions } from '@/features/documents/useDocuments'
 
 const profileSchema = z.object({
   name: z.string().trim().min(2, 'Mínimo 2 caracteres'),
-  code: z.string().regex(/^\d{1,4}$/, 'Solo números (hasta 4 dígitos)'),
   d_type: z.enum(['people', 'vehicles']),
   description: z.string().trim().optional().or(z.literal('')),
   start_date: z.string().optional().or(z.literal('')),
@@ -60,7 +59,7 @@ export function ProfileFormModal({ profileId, open, onClose, canEdit, dType }: P
     formState: { errors, isSubmitting },
   } = useForm<ProfileForm>({
     resolver: zodResolver(profileSchema),
-    defaultValues: { name: '', code: '', d_type: dType, description: '', start_date: '', end_date: '' },
+    defaultValues: { name: '', d_type: dType, description: '', start_date: '', end_date: '' },
   })
 
   useEffect(() => {
@@ -69,7 +68,6 @@ export function ProfileFormModal({ profileId, open, onClose, canEdit, dType }: P
     setDocStartDate('')
     reset({
       name: profile?.name ?? '',
-      code: profile?.code ?? '',
       d_type: profile?.d_type ?? dType,
       description: profile?.description ?? '',
       start_date: profile?.start_date ?? '',
@@ -133,12 +131,6 @@ export function ProfileFormModal({ profileId, open, onClose, canEdit, dType }: P
             <Label htmlFor="name">Nombre</Label>
             <Input id="name" disabled={!canEdit} aria-invalid={!!errors.name} {...register('name')} />
             {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="code">Código</Label>
-            <Input id="code" disabled={!canEdit} aria-invalid={!!errors.code} {...register('code')} />
-            {errors.code && <p className="text-sm text-destructive">{errors.code.message}</p>}
           </div>
 
           <input type="hidden" {...register('d_type')} />

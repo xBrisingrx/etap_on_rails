@@ -207,6 +207,106 @@ namespace :legacy do
     puts "Importados: #{Vehicle.count} vehículos (#{Vehicle.actives.count} activos)."
   end
 
+  # Deduplica filas por (d_type, name normalizado): conserva la de más asociaciones
+  # (luego activa, luego id más bajo) y devuelve [conservadas, remap{descartada=>ganadora}].
+  def dedupe_by_name(rows, count_for)
+    kept = []
+    remap = {}
+    rows.group_by { |r| [r["d_type"], r["name"].to_s.strip.downcase] }.each_value do |grp|
+      winner = grp.max_by { |r| [count_for[r["id"]], r["active"].to_i, -r["id"].to_i] }
+      kept << winner
+      grp.each { |r| remap[r["id"]] = winner["id"] if r["id"] != winner["id"] }
+    end
+    [kept, remap]
+  end
+
+  desc "Importa categorías, tipos de vencimiento, perfiles, documentos y documents_profiles"
+  task import_documents: :environment do
+    abort "Solo en development." unless Rails.env.development?
+    legacy = legacy_connection
+    now = Time.current
+
+    prof_count = Hash.new(0)
+    legacy.select_all("SELECT profile_id pid, COUNT(*) c FROM documents_profiles GROUP BY profile_id").each { |r| prof_count[r["pid"]] = r["c"].to_i }
+    doc_count = Hash.new(0)
+    legacy.select_all("SELECT document_id did, COUNT(*) c FROM documents_profiles GROUP BY document_id").each { |r| doc_count[r["did"]] = r["c"].to_i }
+
+    categories  = legacy.select_all("SELECT id, name, description, active, created_at, updated_at FROM document_categories ORDER BY id").to_a
+    expirations = legacy.select_all("SELECT id, name, days, description, active, created_at, updated_at FROM expiration_types ORDER BY id").to_a
+    profiles_raw = legacy.select_all("SELECT id, d_type, name, start_date, end_date, description, active, created_at, updated_at FROM profiles ORDER BY id").to_a
+    documents_raw = legacy.select_all(<<~SQL).to_a
+      SELECT id, d_type, name, description, expires, days_of_validity, observations, renewal_methodology,
+             monthly_summary, start_date, end_date, active, document_category_id, expiration_type_id, created_at, updated_at
+      FROM documents ORDER BY id
+    SQL
+    dps_raw = legacy.select_all("SELECT id, d_type, profile_id, document_id, start_date, end_date, active, created_at, updated_at FROM documents_profiles ORDER BY id").to_a
+
+    profiles, profile_remap = dedupe_by_name(profiles_raw, prof_count)
+    documents, document_remap = dedupe_by_name(documents_raw, doc_count)
+
+    # documents_profiles: remap a los ganadores y dedup por (profile, document).
+    seen = {}
+    dps = dps_raw.each_with_object([]) do |dp, kept|
+      pid = profile_remap[dp["profile_id"]] || dp["profile_id"]
+      did = document_remap[dp["document_id"]] || dp["document_id"]
+      key = [pid, did]
+      next if seen[key]
+
+      seen[key] = true
+      kept << dp.merge("profile_id" => pid, "document_id" => did)
+    end
+
+    puts "A importar: #{categories.size} categorías, #{expirations.size} tipos de vencimiento, " \
+         "#{profiles.size} perfiles, #{documents.size} documentos, #{dps.size} documents_profiles."
+    puts "Remap perfiles: #{profile_remap}" if profile_remap.any?
+    puts "Remap documentos (merge): #{document_remap}" if document_remap.any?
+
+    ActiveRecord::Base.transaction do
+      DocumentsProfile.delete_all
+      Document.delete_all
+      Profile.delete_all
+      DocumentCategory.delete_all
+      ExpirationType.delete_all
+
+      DocumentCategory.insert_all!(categories.map { |c|
+        { id: c["id"], name: c["name"], description: c["description"], active: c["active"],
+          created_at: c["created_at"] || now, updated_at: c["updated_at"] || now }
+      })
+      ExpirationType.insert_all!(expirations.map { |e|
+        { id: e["id"], name: e["name"], days: e["days"], description: e["description"], active: e["active"],
+          created_at: e["created_at"] || now, updated_at: e["updated_at"] || now }
+      })
+      Profile.insert_all!(profiles.map { |p|
+        { id: p["id"], d_type: p["d_type"], name: p["name"], start_date: p["start_date"], end_date: p["end_date"],
+          description: p["description"], active: p["active"], created_at: p["created_at"] || now, updated_at: p["updated_at"] || now }
+      })
+      documents.each_slice(500) do |batch|
+        Document.insert_all!(batch.map { |d|
+          { id: d["id"], d_type: d["d_type"], name: d["name"], description: d["description"], expires: d["expires"],
+            days_of_validity: d["days_of_validity"], observations: d["observations"], renewal_methodology: d["renewal_methodology"],
+            monthly_summary: d["monthly_summary"], start_date: d["start_date"], end_date: d["end_date"], active: d["active"],
+            document_category_id: d["document_category_id"], expiration_type_id: d["expiration_type_id"],
+            created_at: d["created_at"] || now, updated_at: d["updated_at"] || now }
+        })
+      end
+      dps.each_slice(500) do |batch|
+        DocumentsProfile.insert_all!(batch.map { |dp|
+          { id: dp["id"], d_type: dp["d_type"], profile_id: dp["profile_id"], document_id: dp["document_id"],
+            start_date: dp["start_date"], end_date: dp["end_date"], active: dp["active"],
+            created_at: dp["created_at"] || now, updated_at: dp["updated_at"] || now }
+        })
+      end
+
+      %w[document_categories expiration_types profiles documents documents_profiles].each do |t|
+        max = ActiveRecord::Base.connection.select_value("SELECT MAX(id) FROM #{t}")
+        bump_autoincrement(t, max)
+      end
+    end
+
+    puts "Importados: #{DocumentCategory.count} categorías, #{ExpirationType.count} tipos, " \
+         "#{Profile.count} perfiles, #{Document.count} documentos, #{DocumentsProfile.count} documents_profiles."
+  end
+
   desc "Importa empresas y personas (en orden)"
   task import_all: %i[import_companies import_people]
 end

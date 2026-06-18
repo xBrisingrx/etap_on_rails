@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_18_090001) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_18_100001) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -184,7 +184,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_18_090001) do
 
   create_table "profiles", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.boolean "active", default: true, null: false
-    t.string "code", limit: 4
     t.datetime "created_at", null: false
     t.integer "d_type", null: false
     t.string "description"
@@ -192,7 +191,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_18_090001) do
     t.string "name", null: false
     t.date "start_date"
     t.datetime "updated_at", null: false
-    t.index ["code"], name: "index_profiles_on_code", unique: true
     t.index ["d_type"], name: "index_profiles_on_d_type"
     t.index ["name", "d_type"], name: "index_profiles_on_name_and_d_type", unique: true
   end

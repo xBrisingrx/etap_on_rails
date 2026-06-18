@@ -30,13 +30,8 @@ end
 puts "Created #{Company.d_type_people.count} companies"
 
 puts "Creating profiles..."
-[
-  ["Operario de planta",  "0010"],
-  ["Chofer profesional",  "0020"],
-  ["Administrativo",      "0030"]
-].each do |name, code|
+["Operario de planta", "Chofer profesional", "Administrativo"].each do |name|
   Profile.find_or_create_by!(name: name, d_type: :people) do |p|
-    p.code       = code
     p.start_date = Date.current
   end
 end

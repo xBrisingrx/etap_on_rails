@@ -6,7 +6,7 @@ module Api
       # GET /api/v1/profiles?q=&active=&page=&per_page=
       def index
         authorize Profile
-        scope = filter_dtype(filter_active(policy_scope(Profile))).search(params[:q]).order(:code)
+        scope = filter_dtype(filter_active(policy_scope(Profile))).search(params[:q]).order(:name)
         @pagy, @profiles = pagy(scope, limit: per_page)
         render json: { data: @profiles.map { |p| serialize(p) }, meta: pagy_metadata(@pagy) }
       end
@@ -55,7 +55,7 @@ module Api
       end
 
       def profile_params
-        params.require(:profile).permit(:d_type, :name, :code, :description, :start_date, :end_date)
+        params.require(:profile).permit(:d_type, :name, :description, :start_date, :end_date)
       end
 
       def serialize(p)
@@ -63,7 +63,6 @@ module Api
           id: p.id,
           d_type: p.d_type,
           name: p.name,
-          code: p.code,
           description: p.description,
           start_date: p.start_date,
           end_date: p.end_date,

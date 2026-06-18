@@ -55,7 +55,7 @@ export function ProfilesPage({ dType = 'people' }: { dType?: DType }) {
         <div className="flex items-center gap-2 border-b p-3">
           <Search className="size-4 text-muted-foreground" />
           <Input
-            placeholder="Buscar por nombre, código o descripción…"
+            placeholder="Buscar por nombre o descripción…"
             value={q}
             onChange={(e) => {
               setQ(e.target.value)
@@ -96,7 +96,6 @@ export function ProfilesPage({ dType = 'people' }: { dType?: DType }) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Código</TableHead>
               <TableHead>Nombre</TableHead>
               <TableHead>Tipo</TableHead>
               <TableHead>Vigencia</TableHead>
@@ -107,20 +106,19 @@ export function ProfilesPage({ dType = 'people' }: { dType?: DType }) {
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center text-muted-foreground">
+                <TableCell colSpan={5} className="text-center text-muted-foreground">
                   Cargando…
                 </TableCell>
               </TableRow>
             ) : data?.data.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center text-muted-foreground">
+                <TableCell colSpan={5} className="text-center text-muted-foreground">
                   Sin resultados.
                 </TableCell>
               </TableRow>
             ) : (
               data?.data.map((p) => (
                 <TableRow key={p.id} className={p.active ? '' : 'opacity-60'}>
-                  <TableCell className="font-medium">{p.code}</TableCell>
                   <TableCell className="font-medium">{p.name}</TableCell>
                   <TableCell className="capitalize">{p.d_type === 'people' ? 'Personas' : 'Vehículos'}</TableCell>
                   <TableCell className="text-muted-foreground">
