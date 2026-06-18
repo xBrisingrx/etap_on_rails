@@ -67,7 +67,7 @@ module Api
         lr = ad.last_active_renovation
         {
           id: ad.id,
-          document: { id: ad.document_id, name: ad.document.name, expires: ad.document.expires },
+          document: { id: ad.document_id, name: ad.document.name, expires: ad.document.expires, days_of_validity: ad.document.days_of_validity },
           custom: ad.custom,
           start_date: ad.start_date,
           end_date: ad.end_date,

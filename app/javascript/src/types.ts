@@ -124,7 +124,7 @@ export interface RenovationFile {
 
 export interface AssignmentDocument {
   id: number
-  document: { id: number; name: string; expires: boolean }
+  document: { id: number; name: string; expires: boolean; days_of_validity: number | null }
   custom: boolean
   start_date: string | null
   end_date: string | null

@@ -16,9 +16,18 @@ interface Props {
   canEdit: boolean
 }
 
+// Suma días a una fecha "YYYY-MM-DD" en UTC para evitar corrimientos por zona horaria.
+function addDays(isoDate: string, days: number): string {
+  const [y, m, d] = isoDate.split('-').map(Number)
+  const dt = new Date(Date.UTC(y, m - 1, d))
+  dt.setUTCDate(dt.getUTCDate() + days)
+  return dt.toISOString().slice(0, 10)
+}
+
 export function RenovationsModal({ assignmentDocument, open, onClose, canEdit }: Props) {
   const adId = assignmentDocument?.id ?? null
   const expires = assignmentDocument?.document.expires ?? false
+  const daysOfValidity = assignmentDocument?.document.days_of_validity ?? null
 
   const { data: renovations = [], isLoading } = useRenovations(open ? adId : null)
   const addRenovation = useAddRenovation()
@@ -36,6 +45,14 @@ export function RenovationsModal({ assignmentDocument, open, onClose, canEdit }:
     setComment('')
     setFiles([])
   }, [open])
+
+  // Al elegir la fecha de renovación, sugiere la de vencimiento (renovación + días de validez).
+  function onRenovationDateChange(value: string) {
+    setRenovationDate(value)
+    if (value && expires && daysOfValidity) {
+      setExpirationDate(addDays(value, daysOfValidity))
+    }
+  }
 
   function onPickFiles(e: React.ChangeEvent<HTMLInputElement>) {
     setFiles((prev) => [...prev, ...Array.from(e.target.files ?? [])])
@@ -85,11 +102,14 @@ export function RenovationsModal({ assignmentDocument, open, onClose, canEdit }:
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label htmlFor="renovation_date">Fecha de renovación{expires && ' *'}</Label>
-                <Input id="renovation_date" type="date" value={renovationDate} onChange={(e) => setRenovationDate(e.target.value)} />
+                <Input id="renovation_date" type="date" value={renovationDate} onChange={(e) => onRenovationDateChange(e.target.value)} />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="expiration_date">Fecha de vencimiento{expires && ' *'}</Label>
                 <Input id="expiration_date" type="date" value={expirationDate} onChange={(e) => setExpirationDate(e.target.value)} />
+                {expires && !!daysOfValidity && (
+                  <p className="text-xs text-muted-foreground">Se calcula automáticamente (+{daysOfValidity} días); podés ajustarla.</p>
+                )}
               </div>
             </div>
             <div className="space-y-1">
