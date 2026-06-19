@@ -18,6 +18,7 @@ import { AssignProfilesPage } from '@/pages/AssignProfilesPage'
 import { AssignDocumentsPage } from '@/pages/AssignDocumentsPage'
 import { VencimientosPage } from '@/pages/VencimientosPage'
 import { CalendarPage } from '@/pages/CalendarPage'
+import { ReportsPage } from '@/pages/ReportsPage'
 import { DocumentCategoriesPage } from '@/pages/DocumentCategoriesPage'
 import { ExpirationTypesPage } from '@/pages/ExpirationTypesPage'
 import { AppLayout } from '@/components/layout/AppLayout'
@@ -70,6 +71,7 @@ export function App() {
               <Route path="vencimientos/personas" element={<VencimientosPage assignatedType="Person" />} />
               <Route path="vencimientos/vehiculos" element={<VencimientosPage assignatedType="Vehicle" />} />
               <Route path="calendario" element={<CalendarPage />} />
+              <Route path="reportes" element={<ReportsPage />} />
               <Route path="catalogos/categorias" element={<DocumentCategoriesPage />} />
               <Route path="catalogos/tipos-vencimiento" element={<ExpirationTypesPage />} />
               <Route path="vehiculos/tipos" element={<VehicleTypesPage />} />

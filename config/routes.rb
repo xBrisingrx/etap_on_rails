@@ -53,6 +53,9 @@ Rails.application.routes.draw do
 
       # Registro de eventos (auditoría), sólo lectura.
       resources :events, only: %i[index show]
+
+      # Reportes descargables (Excel).
+      get "reports/matriz", to: "reports#matriz"
     end
   end
 

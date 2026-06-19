@@ -77,7 +77,7 @@ const SECTIONS: { label: string; prefix: string; items: SubItem[] }[] = [
     ],
   },
   {
-    label: 'Catálogos',
+    label: 'Configuración',
     prefix: '/catalogos',
     items: [
       { to: '/catalogos/categorias', label: 'Categorías de documento', desc: 'Catálogo de categorías', icon: Tag },
@@ -145,6 +145,18 @@ export function AppLayout() {
                     data-active={isActive('/calendario') || undefined}
                   >
                     Calendario
+                  </Link>
+                </NavigationMenuLink>
+              </NavigationMenuItem>
+
+              <NavigationMenuItem>
+                <NavigationMenuLink asChild active={isActive('/reportes')}>
+                  <Link
+                    to="/reportes"
+                    className={cn(navigationMenuTriggerStyle())}
+                    data-active={isActive('/reportes') || undefined}
+                  >
+                    Reportes
                   </Link>
                 </NavigationMenuLink>
               </NavigationMenuItem>
