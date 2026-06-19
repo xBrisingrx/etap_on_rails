@@ -373,6 +373,41 @@ namespace :legacy do
     puts "Importadas: #{AssignmentsProfile.count} asignaciones de perfil, #{AssignmentsDocument.count} de documento."
   end
 
+  desc "Importa los vencimientos/renovaciones (requiere asignaciones importadas)"
+  task import_renovations: :environment do
+    abort "Solo en development." unless Rails.env.development?
+    legacy = legacy_connection
+    now = Time.current
+
+    renovations = legacy.select_all(<<~SQL).to_a
+      SELECT id, assignments_document_id, renovation_date, expiration_date, comment, active, created_at, updated_at
+      FROM document_renovations ORDER BY id
+    SQL
+
+    # Solo conservamos las que apuntan a una asignación existente (evita romper la FK).
+    valid_ad_ids = AssignmentsDocument.pluck(:id).to_set
+    kept, skipped = renovations.partition { |r| valid_ad_ids.include?(r["assignments_document_id"]) }
+    puts "Legacy: #{renovations.size} renovaciones. A importar: #{kept.size}." \
+         "#{" Salteadas (sin asignación): #{skipped.map { |r| r['id'] }.join(', ')}" if skipped.any?}"
+
+    # NOTA: no se migran los archivos adjuntos (no disponibles localmente).
+    ActiveRecord::Base.transaction do
+      DocumentRenovation.delete_all
+
+      kept.each_slice(1000) do |batch|
+        DocumentRenovation.insert_all!(batch.map { |r|
+          { id: r["id"], assignments_document_id: r["assignments_document_id"],
+            renovation_date: r["renovation_date"], expiration_date: r["expiration_date"],
+            comment: r["comment"], active: r["active"],
+            created_at: r["created_at"] || now, updated_at: r["updated_at"] || now }
+        })
+      end
+      bump_autoincrement("document_renovations", DocumentRenovation.maximum(:id))
+    end
+
+    puts "Importadas: #{DocumentRenovation.count} renovaciones (#{DocumentRenovation.actives.count} activas)."
+  end
+
   desc "Importa empresas y personas (en orden)"
   task import_all: %i[import_companies import_people]
 end
