@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label'
 import { Combobox } from '@/components/ui/combobox'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useAuth } from '@/lib/auth'
+import { formatDate } from '@/lib/utils'
 import type { AssignatedType, AssignmentDocument } from '@/types'
 import { useAssignatedOptions } from '@/features/assignments/useAssignated'
 import { useAssignmentsProfiles } from '@/features/assignments/useAssignmentsProfiles'
@@ -101,7 +102,7 @@ export function VencimientosPage({ assignatedType }: Props) {
                   profiles.map((p) => (
                     <TableRow key={p.id}>
                       <TableCell className="font-medium">{p.profile.name}</TableCell>
-                      <TableCell className="text-muted-foreground">{p.start_date || '—'}</TableCell>
+                      <TableCell className="text-muted-foreground">{p.start_date ? formatDate(p.start_date) : '—'}</TableCell>
                     </TableRow>
                   ))
                 )}
@@ -117,7 +118,8 @@ export function VencimientosPage({ assignatedType }: Props) {
                 <TableRow>
                   <TableHead className="w-14 text-center">Archivo</TableHead>
                   <TableHead>Documento</TableHead>
-                  <TableHead>Origen</TableHead>
+                  <TableHead>Categoría</TableHead>
+                  <TableHead className="text-center">¿Vence?</TableHead>
                   <TableHead>Estado</TableHead>
                   <TableHead className="text-right">Vencimientos</TableHead>
                 </TableRow>
@@ -125,11 +127,11 @@ export function VencimientosPage({ assignatedType }: Props) {
               <TableBody>
                 {isLoading ? (
                   <TableRow>
-                    <TableCell colSpan={5} className="text-center text-muted-foreground">Cargando…</TableCell>
+                    <TableCell colSpan={6} className="text-center text-muted-foreground">Cargando…</TableCell>
                   </TableRow>
                 ) : documents.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={5} className="text-center text-muted-foreground">Sin documentos asignados.</TableCell>
+                    <TableCell colSpan={6} className="text-center text-muted-foreground">Sin documentos asignados.</TableCell>
                   </TableRow>
                 ) : (
                   documents.map((ad) => {
@@ -146,8 +148,9 @@ export function VencimientosPage({ assignatedType }: Props) {
                           )}
                         </TableCell>
                         <TableCell className="font-medium">{ad.document.name}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline">{ad.custom ? 'Manual' : 'Por perfil'}</Badge>
+                        <TableCell className="text-muted-foreground">{ad.document.category ?? '—'}</TableCell>
+                        <TableCell className="text-center">
+                          <Badge variant={ad.document.expires ? 'default' : 'secondary'}>{ad.document.expires ? 'Sí' : 'No'}</Badge>
                         </TableCell>
                         <TableCell><ExpirationBadge ad={ad} /></TableCell>
                         <TableCell className="text-right">

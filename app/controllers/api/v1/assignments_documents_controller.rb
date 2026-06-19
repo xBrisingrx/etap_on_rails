@@ -10,7 +10,7 @@ module Api
         assignated = find_assignated!(params[:assignated_type], params[:assignated_id])
         authorize assignated, :show?
         scope = AssignmentsDocument.where(assignated_type: assignated.class.name, assignated_id: assignated.id)
-                                   .includes(:document, document_renovations: { files_attachments: :blob })
+                                   .includes(document: :document_category, document_renovations: { files_attachments: :blob })
         scope = scope.actives unless params[:active] == "all"
         render json: { data: scope.order(:created_at).map { |ad| serialize(ad) } }
       end
@@ -67,7 +67,8 @@ module Api
         lr = ad.last_active_renovation
         {
           id: ad.id,
-          document: { id: ad.document_id, name: ad.document.name, expires: ad.document.expires, days_of_validity: ad.document.days_of_validity },
+          document: { id: ad.document_id, name: ad.document.name, expires: ad.document.expires,
+                      days_of_validity: ad.document.days_of_validity, category: ad.document.document_category&.name },
           custom: ad.custom,
           start_date: ad.start_date,
           end_date: ad.end_date,
