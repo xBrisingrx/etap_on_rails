@@ -10,23 +10,13 @@ import type { AssignatedType, AssignmentDocument } from '@/types'
 import { useAssignatedOptions } from '@/features/assignments/useAssignated'
 import { useAssignmentsProfiles } from '@/features/assignments/useAssignmentsProfiles'
 import { useAssignmentsDocuments } from '@/features/assignments/useAssignmentsDocuments'
+import { ExpirationBadge } from '@/features/assignments/ExpirationBadge'
 import { usePerson } from '@/features/people/usePeople'
 import { useVehicle } from '@/features/vehicles/useVehicles'
 import { RenovationsModal } from '@/features/renovations/RenovationsModal'
 
 interface Props {
   assignatedType: AssignatedType
-}
-
-// Estado de vencimiento (color) según el último vencimiento.
-function expirationBadge(ad: AssignmentDocument) {
-  if (!ad.document.expires) return <Badge variant="secondary">No vence</Badge>
-  const exp = ad.last_renovation?.expiration_date
-  if (!exp) return <Badge variant="destructive">Sin vencimiento</Badge>
-  const days = Math.ceil((new Date(exp).getTime() - Date.now()) / 86_400_000)
-  if (days < 0) return <Badge variant="destructive">Vencido · {exp}</Badge>
-  if (days <= 30) return <Badge className="bg-orange-500 text-white">Por vencer · {exp}</Badge>
-  return <Badge className="bg-green-600 text-white">Vigente · {exp}</Badge>
 }
 
 export function VencimientosPage({ assignatedType }: Props) {
@@ -159,7 +149,7 @@ export function VencimientosPage({ assignatedType }: Props) {
                         <TableCell>
                           <Badge variant="outline">{ad.custom ? 'Manual' : 'Por perfil'}</Badge>
                         </TableCell>
-                        <TableCell>{expirationBadge(ad)}</TableCell>
+                        <TableCell><ExpirationBadge ad={ad} /></TableCell>
                         <TableCell className="text-right">
                           <Button
                             size="sm"

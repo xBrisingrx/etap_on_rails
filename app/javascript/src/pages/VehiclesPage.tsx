@@ -6,8 +6,10 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { VehicleFormModal } from '@/features/vehicles/VehicleFormModal'
+import { VehicleDetailSheet } from '@/features/vehicles/VehicleDetailSheet'
 import { useVehicles, useDisableVehicle, useEnableVehicle } from '@/features/vehicles/useVehicles'
 import { useAuth } from '@/lib/auth'
+import type { Vehicle } from '@/types'
 
 export function VehiclesPage() {
   const { user } = useAuth()
@@ -19,6 +21,7 @@ export function VehiclesPage() {
   const [perPage, setPerPage] = useState(10)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
+  const [detailVehicle, setDetailVehicle] = useState<Vehicle | null>(null)
 
   const { data, isLoading } = useVehicles({ q, active, page, per_page: perPage })
   const disableVehicle = useDisableVehicle()
@@ -120,7 +123,11 @@ export function VehiclesPage() {
               </TableRow>
             ) : (
               data?.data.map((v) => (
-                <TableRow key={v.id} className={v.active ? '' : 'opacity-60'}>
+                <TableRow
+                  key={v.id}
+                  className={`cursor-pointer ${v.active ? '' : 'opacity-60'}`}
+                  onClick={() => setDetailVehicle(v)}
+                >
                   <TableCell>
                     {v.images[0] ? (
                       <img src={v.images[0].url} alt={v.code} className="size-10 rounded object-cover" />
@@ -140,7 +147,7 @@ export function VehiclesPage() {
                   <TableCell className="text-center">
                     <Badge variant={v.active ? 'default' : 'secondary'}>{v.active ? 'Activo' : 'Inactivo'}</Badge>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                     <Button size="icon" variant="ghost" onClick={() => openEdit(v.id)} title="Ver / editar">
                       <Pencil className="size-4" />
                     </Button>
@@ -198,6 +205,14 @@ export function VehiclesPage() {
       </div>
 
       <VehicleFormModal vehicleId={editingId} open={modalOpen} onClose={() => setModalOpen(false)} canEdit={canEdit} />
+
+      <VehicleDetailSheet
+        vehicle={detailVehicle}
+        open={detailVehicle !== null}
+        onClose={() => setDetailVehicle(null)}
+        canEdit={canEdit}
+        onEdit={openEdit}
+      />
     </div>
   )
 }

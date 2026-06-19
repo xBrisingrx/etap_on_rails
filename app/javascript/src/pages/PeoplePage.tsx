@@ -6,8 +6,10 @@ import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { PersonFormModal } from '@/features/people/PersonFormModal'
+import { PersonDetailSheet } from '@/features/people/PersonDetailSheet'
 import { usePeople, useDisablePerson, useEnablePerson } from '@/features/people/usePeople'
 import { useAuth } from '@/lib/auth'
+import type { Person } from '@/types'
 
 export function PeoplePage() {
   const { user } = useAuth()
@@ -19,6 +21,7 @@ export function PeoplePage() {
   const [perPage, setPerPage] = useState(10)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
+  const [detailPerson, setDetailPerson] = useState<Person | null>(null)
 
   const { data, isLoading } = usePeople({ q, active, page, per_page: perPage })
   const disablePerson = useDisablePerson()
@@ -118,7 +121,11 @@ export function PeoplePage() {
               </TableRow>
             ) : (
               data?.data.map((p) => (
-                <TableRow key={p.id} className={p.active ? '' : 'opacity-60'}>
+                <TableRow
+                  key={p.id}
+                  className={`cursor-pointer ${p.active ? '' : 'opacity-60'}`}
+                  onClick={() => setDetailPerson(p)}
+                >
                   <TableCell className="font-medium">{p.file}</TableCell>
                   <TableCell>{p.fullname}</TableCell>
                   <TableCell className="text-muted-foreground">{p.dni || '—'}</TableCell>
@@ -126,7 +133,7 @@ export function PeoplePage() {
                   <TableCell className="text-center">
                     <Badge variant={p.active ? 'default' : 'secondary'}>{p.active ? 'Activa' : 'Inactiva'}</Badge>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                     <Button size="icon" variant="ghost" onClick={() => openEdit(p.id)} title="Ver / editar">
                       <Pencil className="size-4" />
                     </Button>
@@ -184,6 +191,14 @@ export function PeoplePage() {
       </div>
 
       <PersonFormModal personId={editingId} open={modalOpen} onClose={() => setModalOpen(false)} canEdit={canEdit} />
+
+      <PersonDetailSheet
+        person={detailPerson}
+        open={detailPerson !== null}
+        onClose={() => setDetailPerson(null)}
+        canEdit={canEdit}
+        onEdit={openEdit}
+      />
     </div>
   )
 }
