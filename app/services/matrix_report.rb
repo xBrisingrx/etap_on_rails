@@ -25,6 +25,7 @@ class MatrixReport
     "Person" => {
       model: "Person",
       d_type: :people,
+      slug: "personas",
       title: "Matriz de vencimientos · Personas",
       order: :file,
       includes: nil,
@@ -33,6 +34,7 @@ class MatrixReport
     "Vehicle" => {
       model: "Vehicle",
       d_type: :vehicles,
+      slug: "vehiculos",
       title: "Matriz de vencimientos · Vehículos",
       order: :code,
       includes: :company,
@@ -47,7 +49,7 @@ class MatrixReport
   end
 
   def filename
-    "vencimientos_#{@config[:d_type]}.xlsx"
+    "vencimientos_#{@config[:slug]}.xlsx"
   end
 
   # xlsx como string binario.
@@ -163,6 +165,20 @@ class MatrixReport
         sheet.add_row [@config[:title]], style: s[:title]
         sheet.merge_cells("A1:#{col_letter(total_cols - 1)}1")
         sheet.add_row headers, style: s[:title]
+
+        # Achica la 1ª columna (LEGAJO/INT): el autoajuste la ensancha por el
+        # título mergeado de A1. El resto de columnas queda en auto.
+        sheet.column_widths 12
+
+        # Congela las 2 filas de encabezado y las columnas fijas: al hacer
+        # scroll se siguen viendo los nombres de columna y la identidad de la fila.
+        sheet.sheet_view.pane do |pane|
+          pane.state = :frozen
+          pane.y_split = 2
+          pane.x_split = @config[:fixed].size
+          pane.top_left_cell = "#{col_letter(@config[:fixed].size)}3"
+          pane.active_pane = :bottom_right
+        end
 
         rows.each do |row|
           values      = row[:fixed] + row[:cells].map { |c| display(c) }
