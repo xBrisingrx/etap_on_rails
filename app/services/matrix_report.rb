@@ -18,7 +18,8 @@ class MatrixReport
   WHITE  = "FFFFFF"
   TITLE_BG = "4BE9FF"
 
-  NOT_LOADED = :not_loaded # asignado pero sin vencimiento cargado
+  NOT_LOADED = :not_loaded # asignado pero sin vencimiento/renovación cargada
+  LOADED     = :loaded      # doc que no vence, asignado y cargado
 
   # Configuración por tipo de asignado: modelo, orden, includes y columnas fijas.
   CONFIGS = {
@@ -42,10 +43,14 @@ class MatrixReport
     }
   }.freeze
 
-  def initialize(assignated_type, document_ids: nil)
+  def initialize(assignated_type, document_ids: nil, start_date: nil, end_date: nil, include_non_expiring: false)
     @type = assignated_type
     @config = CONFIGS.fetch(@type) { raise ArgumentError, "Tipo de reporte inválido: #{@type}" }
     @document_ids = document_ids.presence
+    @start_date = parse_date(start_date)
+    @end_date = parse_date(end_date)
+    @date_filter = @start_date.present? || @end_date.present?
+    @include_non_expiring = ActiveModel::Type::Boolean.new.cast(include_non_expiring)
   end
 
   def filename
@@ -59,16 +64,25 @@ class MatrixReport
 
   private
 
-  # [[id, name], ...] de los documentos que vencen del tipo (columnas).
+  # [[id, name, expires], ...] de los documentos del tipo (columnas). Por defecto
+  # sólo los que vencen; con include_non_expiring se suman los que no vencen.
   def documents
     @documents ||= begin
-      scope = Document.actives.expire.where(d_type: @config[:d_type])
+      scope = Document.actives.where(d_type: @config[:d_type])
+      scope = scope.expire unless @include_non_expiring
       scope = scope.where(id: @document_ids) if @document_ids
-      scope.order(:name).pluck(:id, :name)
+      scope.order(:name).pluck(:id, :name, :expires)
     end
   end
 
   def document_ids = documents.map(&:first)
+
+  def document_names = documents.map { |_id, name, _exp| name }
+
+  # { document_id => bool } para saber si cada columna corresponde a un doc que vence.
+  def expires_by_id
+    @expires_by_id ||= documents.to_h { |id, _name, exp| [id, exp] }
+  end
 
   def records
     scope = @config[:model].constantize.actives.order(@config[:order])
@@ -86,13 +100,16 @@ class MatrixReport
 
   # { assignments_document_id => fecha de expiración más reciente (Date) | nil si la
   #   renovación existe pero no tiene fecha }. La ausencia de clave = sin renovación.
+  # Con filtro de fechas sólo se consideran las renovaciones cuyo vencimiento cae
+  # dentro del rango [start_date, end_date] (cualquiera de los bordes es opcional).
   def latest_expirations
     @latest_expirations ||= begin
       acc = {}
-      DocumentRenovation.actives
-                        .where(assignments_document_id: assignment_index.values)
-                        .pluck(:assignments_document_id, :expiration_date)
-                        .each do |ad_id, exp|
+      scope = DocumentRenovation.actives.where(assignments_document_id: assignment_index.values)
+      scope = scope.where(expiration_date: @start_date..) if @start_date
+      scope = scope.where(expiration_date: ..@end_date) if @end_date
+      scope.pluck(:assignments_document_id, :expiration_date)
+           .each do |ad_id, exp|
         if acc.key?(ad_id)
           acc[ad_id] = exp if exp && (acc[ad_id].nil? || exp > acc[ad_id])
         else
@@ -103,13 +120,30 @@ class MatrixReport
     end
   end
 
-  # Valor de una celda: Date, NOT_LOADED, o nil (no asignado).
+  # Set de assignments_document_id que tienen al menos una renovación cargada
+  # (sin importar la fecha): sirve para los documentos que no vencen.
+  def loaded_index
+    @loaded_index ||= DocumentRenovation.actives
+                                        .where(assignments_document_id: assignment_index.values)
+                                        .distinct
+                                        .pluck(:assignments_document_id)
+                                        .to_set
+  end
+
+  # Valor de una celda: Date, LOADED, NOT_LOADED, o nil (no asignado).
+  # - Documento que NO vence: sólo importa si está cargado (LOADED / NOT_LOADED).
+  # - Documento que vence: la fecha del último vencimiento; con filtro de fechas,
+  #   si no hay ninguno dentro del rango la celda queda vacía (nil).
   def cell(record_id, document_id)
     ad_id = assignment_index[[record_id, document_id]]
     return nil if ad_id.nil?
 
+    return loaded_index.include?(ad_id) ? LOADED : NOT_LOADED unless expires_by_id[document_id]
+
     exp = latest_expirations[ad_id]
-    exp || NOT_LOADED
+    return exp if exp
+
+    @date_filter ? nil : NOT_LOADED
   end
 
   # Filas con al menos un documento asignado (se omiten registros sin columnas).
@@ -125,7 +159,8 @@ class MatrixReport
 
   def color_for(value)
     return WHITE if value.nil?
-    return RED if value == NOT_LOADED
+    return RED   if value == NOT_LOADED
+    return GREEN if value == LOADED
 
     diff = (value - Date.current).to_i
     return RED    if diff < 1
@@ -139,7 +174,32 @@ class MatrixReport
     case value
     when nil        then nil
     when NOT_LOADED then "No cargado"
-    else value.strftime("%d-%m-%y")
+    when LOADED     then "Cargado"
+    else fmt(value)
+    end
+  end
+
+  def fmt(date) = date.strftime("%d-%m-%y")
+
+  def parse_date(value)
+    return nil if value.blank?
+
+    value.is_a?(Date) ? value : Date.parse(value.to_s)
+  rescue ArgumentError, TypeError
+    nil
+  end
+
+  # Título con el rango de fechas aplicado (si lo hay).
+  def report_title
+    base = @config[:title]
+    if @start_date && @end_date
+      "#{base} · #{fmt(@start_date)} a #{fmt(@end_date)}"
+    elsif @start_date
+      "#{base} · desde #{fmt(@start_date)}"
+    elsif @end_date
+      "#{base} · hasta #{fmt(@end_date)}"
+    else
+      base
     end
   end
 
@@ -155,14 +215,14 @@ class MatrixReport
   end
 
   def package
-    headers = @config[:fixed].map(&:first) + documents.map(&:last)
+    headers = @config[:fixed].map(&:first) + document_names
     total_cols = headers.size
 
     Axlsx::Package.new do |pkg|
       pkg.workbook.add_worksheet(name: "Vencimientos") do |sheet|
         s = styles(sheet.workbook)
 
-        sheet.add_row [@config[:title]], style: s[:title]
+        sheet.add_row [report_title], style: s[:title]
         sheet.merge_cells("A1:#{col_letter(total_cols - 1)}1")
         sheet.add_row headers, style: s[:title]
 
