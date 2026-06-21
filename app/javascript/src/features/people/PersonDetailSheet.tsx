@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import type { FileInfo, Person } from '@/types'
 import { AssignedDocumentsList } from '@/features/assignments/AssignedDocumentsList'
+import { ActivityHistoryList } from '@/features/activity/ActivityHistoryList'
 import { usePerson } from './usePeople'
 
 interface Props {
@@ -86,6 +87,11 @@ export function PersonDetailSheet({ person, open, onClose, canEdit, onEdit }: Pr
             </div>
 
             <AssignedDocumentsList assignatedType="Person" assignatedId={p.id} enabled={open} />
+
+            <div className="space-y-3 border-t pt-4">
+              <h3 className="text-sm font-medium">Histórico de altas y bajas</h3>
+              <ActivityHistoryList scope="people" id={open ? p.id : null} />
+            </div>
 
             <SheetFooter>
               {canEdit && (

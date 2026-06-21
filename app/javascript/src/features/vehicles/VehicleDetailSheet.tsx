@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import type { Vehicle } from '@/types'
 import { AssignedDocumentsList } from '@/features/assignments/AssignedDocumentsList'
+import { ActivityHistoryList } from '@/features/activity/ActivityHistoryList'
 
 interface Props {
   vehicle: Vehicle | null
@@ -68,6 +69,11 @@ export function VehicleDetailSheet({ vehicle, open, onClose, canEdit, onEdit }: 
             </div>
 
             <AssignedDocumentsList assignatedType="Vehicle" assignatedId={v.id} enabled={open} />
+
+            <div className="space-y-3 border-t pt-4">
+              <h3 className="text-sm font-medium">Histórico de altas y bajas</h3>
+              <ActivityHistoryList scope="vehicles" id={open ? v.id : null} />
+            </div>
 
             <SheetFooter>
               {canEdit && (

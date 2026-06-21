@@ -95,6 +95,29 @@ export interface ExpirationType {
   created_at: string
 }
 
+export type ActivityKind = 'baja' | 'alta'
+
+export interface ActivityReason {
+  id: number
+  d_type: DType
+  kind: ActivityKind
+  reason: string
+  description: string | null
+  active: boolean
+  created_at: string
+}
+
+export interface ActivityHistory {
+  id: number
+  action: ActivityKind
+  reason: string // snapshot del motivo
+  reason_id: number
+  description: string | null
+  date: string
+  user: string | null
+  created_at: string
+}
+
 // Documento asignado a un perfil (documents_profiles)
 export interface ProfileDocument {
   id: number

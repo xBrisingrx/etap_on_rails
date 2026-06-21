@@ -21,6 +21,7 @@ import { CalendarPage } from '@/pages/CalendarPage'
 import { ReportsPage } from '@/pages/ReportsPage'
 import { DocumentCategoriesPage } from '@/pages/DocumentCategoriesPage'
 import { ExpirationTypesPage } from '@/pages/ExpirationTypesPage'
+import { ActivityReasonsPage } from '@/pages/ActivityReasonsPage'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { Toaster } from '@/components/ui/sonner'
 
@@ -60,6 +61,7 @@ export function App() {
               <Route path="personas/documentos" element={<DocumentsPage dType="people" />} />
               <Route path="personas/asignar-perfiles" element={<AssignProfilesPage assignatedType="Person" dType="people" />} />
               <Route path="personas/asignar-documentos" element={<AssignDocumentsPage assignatedType="Person" dType="people" />} />
+              <Route path="personas/motivos" element={<ActivityReasonsPage dType="people" />} />
               {/* Sección Vehículos (d_type=vehicles) */}
               <Route path="vehiculos" element={<VehiclesPage />} />
               <Route path="vehiculos/empresas" element={<CompaniesPage dType="vehicles" />} />
@@ -67,6 +69,7 @@ export function App() {
               <Route path="vehiculos/documentos" element={<DocumentsPage dType="vehicles" />} />
               <Route path="vehiculos/asignar-perfiles" element={<AssignProfilesPage assignatedType="Vehicle" dType="vehicles" />} />
               <Route path="vehiculos/asignar-documentos" element={<AssignDocumentsPage assignatedType="Vehicle" dType="vehicles" />} />
+              <Route path="vehiculos/motivos" element={<ActivityReasonsPage dType="vehicles" />} />
               {/* Vencimientos (renovaciones de documentación) */}
               <Route path="vencimientos/personas" element={<VencimientosPage assignatedType="Person" />} />
               <Route path="vencimientos/vehiculos" element={<VencimientosPage assignatedType="Vehicle" />} />

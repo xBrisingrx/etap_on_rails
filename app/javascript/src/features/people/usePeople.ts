@@ -70,22 +70,36 @@ export function useSavePerson() {
   })
 }
 
+// Baja (action=baja) y alta (action=alta) llevan motivo + detalle + fecha.
+export interface StatusChangeInput {
+  id: number
+  activity_reason_id: number
+  description?: string
+  date?: string
+}
+
 export function useDisablePerson() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (id: number) => {
-      await api.delete(`/people/${id}`)
+    mutationFn: async ({ id, ...body }: StatusChangeInput) => {
+      await api.delete(`/people/${id}`, { data: body })
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['people'] }),
+    onSuccess: (_data, { id }) => {
+      qc.invalidateQueries({ queryKey: ['people'] })
+      qc.invalidateQueries({ queryKey: ['activity_histories', 'people', id] })
+    },
   })
 }
 
 export function useEnablePerson() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (id: number) => {
-      await api.patch(`/people/${id}/enable`)
+    mutationFn: async ({ id, ...body }: StatusChangeInput) => {
+      await api.patch(`/people/${id}/enable`, body)
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['people'] }),
+    onSuccess: (_data, { id }) => {
+      qc.invalidateQueries({ queryKey: ['people'] })
+      qc.invalidateQueries({ queryKey: ['activity_histories', 'people', id] })
+    },
   })
 }

@@ -1,5 +1,6 @@
 class Vehicle < ApplicationRecord
   include Auditable
+  include HasActivityHistory
 
   belongs_to :vehicle_type
   belongs_to :vehicle_model

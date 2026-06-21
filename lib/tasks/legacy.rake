@@ -408,6 +408,41 @@ namespace :legacy do
     puts "Importadas: #{DocumentRenovation.count} renovaciones (#{DocumentRenovation.actives.count} activas)."
   end
 
+  desc "Importa los motivos del legacy (reasons_to_disables) a activity_reasons (kind=baja), preservando IDs"
+  task import_activity_reasons: :environment do
+    abort "Solo en development." unless Rails.env.development?
+
+    legacy = legacy_connection.select_all(<<~SQL).to_a
+      SELECT id, d_type, reason, description, active, created_at, updated_at
+      FROM reasons_to_disables ORDER BY id
+    SQL
+    puts "Legacy: #{legacy.size} motivos."
+
+    now = Time.current
+    baja_int = ActivityReason.kinds[:baja]
+
+    ActiveRecord::Base.transaction do
+      # Limpiar el histórico (referencia motivos) y los motivos de prueba para
+      # reimportar el legacy preservando los IDs originales.
+      del_h = ActivityHistory.delete_all
+      del_r = ActivityReason.delete_all
+      puts "Borrados #{del_r} motivos y #{del_h} registros de histórico previos."
+
+      rows = legacy.map do |r|
+        {
+          id: r["id"], d_type: r["d_type"].to_i, kind: baja_int,
+          reason: r["reason"].to_s.strip, description: r["description"].presence,
+          active: ActiveModel::Type::Boolean.new.cast(r["active"]),
+          created_at: r["created_at"] || now, updated_at: r["updated_at"] || now
+        }
+      end
+      rows.each_slice(500) { |batch| ActivityReason.insert_all!(batch) }
+      bump_autoincrement("activity_reasons", ActivityReason.maximum(:id))
+    end
+
+    puts "Importados: #{ActivityReason.count} motivos (todos kind=baja, IDs del legacy)."
+  end
+
   desc "Importa empresas y personas (en orden)"
   task import_all: %i[import_companies import_people]
 end

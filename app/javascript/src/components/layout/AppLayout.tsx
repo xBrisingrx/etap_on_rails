@@ -15,6 +15,7 @@ import {
   FileCheck,
   Tag,
   Timer,
+  Ban,
   type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -50,6 +51,7 @@ const SECTIONS: { label: string; prefix: string; items: SubItem[] }[] = [
       { to: '/personas/documentos', label: 'Documentos', desc: 'Documentación requerida', icon: FileBadge },
       { to: '/personas/asignar-perfiles', label: 'Asignar perfiles', desc: 'Perfiles por persona', icon: ClipboardList },
       { to: '/personas/asignar-documentos', label: 'Asignar documentos', desc: 'Documentación por persona', icon: FileCheck },
+      { to: '/personas/motivos', label: 'Motivos de alta/baja', desc: 'Motivos para dar de alta y baja personas', icon: Ban },
     ],
   },
   {
@@ -66,6 +68,7 @@ const SECTIONS: { label: string; prefix: string; items: SubItem[] }[] = [
       { to: '/vehiculos/marcas', label: 'Marcas', desc: 'Marcas', icon: Tags },
       { to: '/vehiculos/modelos', label: 'Modelos', desc: 'Modelos por marca', icon: Boxes },
       { to: '/vehiculos/ubicaciones', label: 'Ubicaciones', desc: 'Lugares de patentamiento', icon: MapPin },
+      { to: '/vehiculos/motivos', label: 'Motivos de alta/baja', desc: 'Motivos para dar de alta y baja vehículos', icon: Ban },
     ],
   },
   {

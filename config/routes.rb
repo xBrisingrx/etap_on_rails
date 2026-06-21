@@ -16,7 +16,9 @@ Rails.application.routes.draw do
       end
 
       resources :companies, concerns: :activable
-      resources :people,    concerns: :activable
+      resources :people, concerns: :activable do
+        resources :activity_histories, only: %i[index]
+      end
       resources :profiles, concerns: :activable do
         # Documentos del perfil (se gestionan desde la vista del perfil).
         resources :documents_profiles, only: %i[index create destroy]
@@ -34,6 +36,7 @@ Rails.application.routes.draw do
         member do
           delete "images/:image_id", action: :delete_image, as: :image
         end
+        resources :activity_histories, only: %i[index]
       end
 
       # Asignaciones (perfiles y documentos a personas/vehículos)
@@ -47,6 +50,9 @@ Rails.application.routes.draw do
       # Catálogos de documentos
       resources :document_categories, concerns: :activable
       resources :expiration_types,    concerns: :activable
+
+      # Motivos de alta/baja de personas/vehículos
+      resources :activity_reasons, concerns: :activable
 
       # Calendario de vencimientos
       resources :expirations, only: %i[index]

@@ -35,20 +35,29 @@ module Api
         end
       end
 
-      # Baja lógica (no se borra).
+      # Baja lógica con motivo (no se borra). Registra el movimiento en el histórico.
       def destroy
         authorize @person
-        @person.disable
+        @person.change_status!(action: :baja, **status_change_params)
         render json: { data: serialize(@person) }
       end
 
+      # Reactivación (alta) con motivo. Registra el movimiento en el histórico.
       def enable
         authorize @person
-        @person.enable
+        @person.change_status!(action: :alta, **status_change_params)
         render json: { data: serialize(@person) }
       end
 
       private
+
+      def status_change_params
+        {
+          reason_id: params[:activity_reason_id],
+          description: params[:description],
+          date: params[:date]
+        }
+      end
 
       def set_person
         @person = Person.with_attached_dni_file.with_attached_cuil_file

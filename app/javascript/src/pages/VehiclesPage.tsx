@@ -8,8 +8,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { VehicleFormModal } from '@/features/vehicles/VehicleFormModal'
 import { VehicleDetailSheet } from '@/features/vehicles/VehicleDetailSheet'
 import { useVehicles, useDisableVehicle, useEnableVehicle } from '@/features/vehicles/useVehicles'
+import { StatusChangeModal, type StatusChangePayload } from '@/features/activity/StatusChangeModal'
 import { useAuth } from '@/lib/auth'
-import type { Vehicle } from '@/types'
+import type { Vehicle, ActivityKind } from '@/types'
 
 export function VehiclesPage() {
   const { user } = useAuth()
@@ -22,10 +23,27 @@ export function VehiclesPage() {
   const [editingId, setEditingId] = useState<number | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [detailVehicle, setDetailVehicle] = useState<Vehicle | null>(null)
+  const [statusTarget, setStatusTarget] = useState<{ vehicle: Vehicle; action: ActivityKind } | null>(null)
 
   const { data, isLoading } = useVehicles({ q, active, page, per_page: perPage })
   const disableVehicle = useDisableVehicle()
   const enableVehicle = useEnableVehicle()
+
+  function confirmStatusChange(payload: StatusChangePayload) {
+    if (!statusTarget) return
+    const { vehicle, action } = statusTarget
+    const mutation = action === 'baja' ? disableVehicle : enableVehicle
+    mutation.mutate(
+      { id: vehicle.id, ...payload },
+      {
+        onSuccess: () => {
+          toast.success(action === 'baja' ? 'Vehículo dado de baja' : 'Vehículo reactivado', { description: vehicle.code })
+          setStatusTarget(null)
+        },
+        onError: () => toast.error('No se pudo completar la operación'),
+      },
+    )
+  }
 
   function openNew() {
     setEditingId(null)
@@ -157,13 +175,7 @@ export function VehiclesPage() {
                           size="icon"
                           variant="ghost"
                           title="Dar de baja"
-                          onClick={() => {
-                            if (!confirm(`¿Dar de baja el vehículo ${v.code}?`)) return
-                            disableVehicle.mutate(v.id, {
-                              onSuccess: () => toast.success('Vehículo dado de baja', { description: v.code }),
-                              onError: () => toast.error('No se pudo dar de baja'),
-                            })
-                          }}
+                          onClick={() => setStatusTarget({ vehicle: v, action: 'baja' })}
                         >
                           <Trash2 className="size-4 text-destructive" />
                         </Button>
@@ -172,11 +184,7 @@ export function VehiclesPage() {
                           size="icon"
                           variant="ghost"
                           title="Reactivar"
-                          onClick={() =>
-                            enableVehicle.mutate(v.id, {
-                              onSuccess: () => toast.success('Vehículo reactivado', { description: v.code }),
-                            })
-                          }
+                          onClick={() => setStatusTarget({ vehicle: v, action: 'alta' })}
                         >
                           <RotateCcw className="size-4 text-primary" />
                         </Button>
@@ -213,6 +221,18 @@ export function VehiclesPage() {
         canEdit={canEdit}
         onEdit={openEdit}
       />
+
+      {statusTarget && (
+        <StatusChangeModal
+          open
+          onClose={() => setStatusTarget(null)}
+          dType="vehicles"
+          action={statusTarget.action}
+          recordName={statusTarget.vehicle.code}
+          isPending={disableVehicle.isPending || enableVehicle.isPending}
+          onConfirm={confirmStatusChange}
+        />
+      )}
     </div>
   )
 }

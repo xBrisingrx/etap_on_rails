@@ -8,8 +8,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { PersonFormModal } from '@/features/people/PersonFormModal'
 import { PersonDetailSheet } from '@/features/people/PersonDetailSheet'
 import { usePeople, useDisablePerson, useEnablePerson } from '@/features/people/usePeople'
+import { StatusChangeModal, type StatusChangePayload } from '@/features/activity/StatusChangeModal'
 import { useAuth } from '@/lib/auth'
-import type { Person } from '@/types'
+import type { Person, ActivityKind } from '@/types'
 
 export function PeoplePage() {
   const { user } = useAuth()
@@ -22,10 +23,27 @@ export function PeoplePage() {
   const [editingId, setEditingId] = useState<number | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [detailPerson, setDetailPerson] = useState<Person | null>(null)
+  const [statusTarget, setStatusTarget] = useState<{ person: Person; action: ActivityKind } | null>(null)
 
   const { data, isLoading } = usePeople({ q, active, page, per_page: perPage })
   const disablePerson = useDisablePerson()
   const enablePerson = useEnablePerson()
+
+  function confirmStatusChange(payload: StatusChangePayload) {
+    if (!statusTarget) return
+    const { person, action } = statusTarget
+    const mutation = action === 'baja' ? disablePerson : enablePerson
+    mutation.mutate(
+      { id: person.id, ...payload },
+      {
+        onSuccess: () => {
+          toast.success(action === 'baja' ? 'Persona dada de baja' : 'Persona reactivada', { description: person.fullname })
+          setStatusTarget(null)
+        },
+        onError: () => toast.error('No se pudo completar la operación'),
+      },
+    )
+  }
 
   function openNew() {
     setEditingId(null)
@@ -143,13 +161,7 @@ export function PeoplePage() {
                           size="icon"
                           variant="ghost"
                           title="Dar de baja"
-                          onClick={() => {
-                            if (!confirm(`¿Dar de baja a ${p.fullname}?`)) return
-                            disablePerson.mutate(p.id, {
-                              onSuccess: () => toast.success('Persona dada de baja', { description: p.fullname }),
-                              onError: () => toast.error('No se pudo dar de baja'),
-                            })
-                          }}
+                          onClick={() => setStatusTarget({ person: p, action: 'baja' })}
                         >
                           <Trash2 className="size-4 text-destructive" />
                         </Button>
@@ -158,11 +170,7 @@ export function PeoplePage() {
                           size="icon"
                           variant="ghost"
                           title="Reactivar"
-                          onClick={() =>
-                            enablePerson.mutate(p.id, {
-                              onSuccess: () => toast.success('Persona reactivada', { description: p.fullname }),
-                            })
-                          }
+                          onClick={() => setStatusTarget({ person: p, action: 'alta' })}
                         >
                           <RotateCcw className="size-4 text-primary" />
                         </Button>
@@ -199,6 +207,18 @@ export function PeoplePage() {
         canEdit={canEdit}
         onEdit={openEdit}
       />
+
+      {statusTarget && (
+        <StatusChangeModal
+          open
+          onClose={() => setStatusTarget(null)}
+          dType="people"
+          action={statusTarget.action}
+          recordName={statusTarget.person.fullname}
+          isPending={disablePerson.isPending || enablePerson.isPending}
+          onConfirm={confirmStatusChange}
+        />
+      )}
     </div>
   )
 }

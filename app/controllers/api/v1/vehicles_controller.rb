@@ -40,16 +40,17 @@ module Api
         end
       end
 
-      # Baja lógica (no se borra).
+      # Baja lógica con motivo (no se borra). Registra el movimiento en el histórico.
       def destroy
         authorize @vehicle
-        @vehicle.disable
+        @vehicle.change_status!(action: :baja, **status_change_params)
         render json: { data: serialize(@vehicle) }
       end
 
+      # Reactivación (alta) con motivo. Registra el movimiento en el histórico.
       def enable
         authorize @vehicle
-        @vehicle.enable
+        @vehicle.change_status!(action: :alta, **status_change_params)
         render json: { data: serialize(@vehicle) }
       end
 
@@ -62,6 +63,14 @@ module Api
       end
 
       private
+
+      def status_change_params
+        {
+          reason_id: params[:activity_reason_id],
+          description: params[:description],
+          date: params[:date]
+        }
+      end
 
       def set_vehicle
         @vehicle = Vehicle.includes(*INCLUDES).find(params[:id])

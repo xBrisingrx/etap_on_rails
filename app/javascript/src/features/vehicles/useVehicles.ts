@@ -61,23 +61,37 @@ export function useSaveVehicle() {
   })
 }
 
+// Baja (action=baja) y alta (action=alta) llevan motivo + detalle + fecha.
+export interface StatusChangeInput {
+  id: number
+  activity_reason_id: number
+  description?: string
+  date?: string
+}
+
 export function useDisableVehicle() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (id: number) => {
-      await api.delete(`/vehicles/${id}`)
+    mutationFn: async ({ id, ...body }: StatusChangeInput) => {
+      await api.delete(`/vehicles/${id}`, { data: body })
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['vehicles'] }),
+    onSuccess: (_data, { id }) => {
+      qc.invalidateQueries({ queryKey: ['vehicles'] })
+      qc.invalidateQueries({ queryKey: ['activity_histories', 'vehicles', id] })
+    },
   })
 }
 
 export function useEnableVehicle() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (id: number) => {
-      await api.patch(`/vehicles/${id}/enable`)
+    mutationFn: async ({ id, ...body }: StatusChangeInput) => {
+      await api.patch(`/vehicles/${id}/enable`, body)
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['vehicles'] }),
+    onSuccess: (_data, { id }) => {
+      qc.invalidateQueries({ queryKey: ['vehicles'] })
+      qc.invalidateQueries({ queryKey: ['activity_histories', 'vehicles', id] })
+    },
   })
 }
 

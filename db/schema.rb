@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_18_100001) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_20_100002) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -37,6 +37,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_18_100001) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "activity_histories", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
+    t.integer "action", null: false
+    t.bigint "activity_reason_id", null: false
+    t.datetime "created_at", null: false
+    t.date "date", null: false
+    t.text "description"
+    t.string "reason_snapshot", null: false
+    t.bigint "record_id", null: false
+    t.string "record_type", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id"
+    t.index ["activity_reason_id"], name: "index_activity_histories_on_activity_reason_id"
+    t.index ["record_type", "record_id"], name: "index_activity_histories_on_record"
+    t.index ["user_id"], name: "index_activity_histories_on_user_id"
+  end
+
+  create_table "activity_reasons", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.integer "d_type", null: false
+    t.string "description"
+    t.integer "kind", null: false
+    t.string "reason", null: false
+    t.datetime "updated_at", null: false
+    t.index ["d_type", "kind", "reason"], name: "index_activity_reasons_on_d_type_and_kind_and_reason", unique: true
   end
 
   create_table "assignments_documents", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
@@ -281,6 +308,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_18_100001) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "activity_histories", "activity_reasons"
+  add_foreign_key "activity_histories", "users"
   add_foreign_key "assignments_documents", "documents"
   add_foreign_key "assignments_profiles", "profiles"
   add_foreign_key "document_renovations", "assignments_documents"

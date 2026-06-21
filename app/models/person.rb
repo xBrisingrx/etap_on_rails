@@ -1,5 +1,6 @@
 class Person < ApplicationRecord
   include Auditable
+  include HasActivityHistory
 
   belongs_to :company
 
