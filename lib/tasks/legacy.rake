@@ -443,6 +443,79 @@ namespace :legacy do
     puts "Importados: #{ActivityReason.count} motivos (todos kind=baja, IDs del legacy)."
   end
 
+  desc "Importa el histórico de altas/bajas del legacy (activity_histories de Person/Vehicle), preservando IDs"
+  task import_activity_histories: :environment do
+    abort "Solo en development." unless Rails.env.development?
+
+    alta_for = {
+      "Person"  => ActivityReason.kind_alta.where(d_type: :people).first,
+      "Vehicle" => ActivityReason.kind_alta.where(d_type: :vehicles).first
+    }
+    abort "Faltan motivos de alta (corré bin/rails db:seed)." unless alta_for.values.all?
+
+    legacy = legacy_connection.select_all(<<~SQL).to_a
+      SELECT id, record_type, record_id, action, description, date,
+             reasons_to_disable_id, user_id, created_at, updated_at
+      FROM activity_histories
+      WHERE action IN (3, 4) AND record_type IN ('Person', 'Vehicle')
+      ORDER BY id
+    SQL
+    puts "Legacy: #{legacy.size} movimientos de alta/baja (Person/Vehicle)."
+
+    now = Time.current
+    baja_action = ActivityHistory.actions[:baja]
+    alta_action = ActivityHistory.actions[:alta]
+    person_ids  = Person.ids.to_set
+    vehicle_ids = Vehicle.ids.to_set
+    reason_text = ActivityReason.pluck(:id, :reason).to_h # motivo => texto (snapshot)
+
+    rows = []
+    skipped = Hash.new(0)
+    legacy.each do |r|
+      rt  = r["record_type"]
+      rid = r["record_id"].to_i
+      unless (rt == "Person" ? person_ids : vehicle_ids).include?(rid)
+        skipped[:registro_inexistente] += 1
+        next
+      end
+
+      if r["action"].to_i == 3 # disable -> baja: usa el motivo original (IDs coinciden)
+        reason_id = r["reasons_to_disable_id"]&.to_i
+        snapshot  = reason_text[reason_id]
+        unless reason_id && snapshot
+          skipped[:baja_sin_motivo] += 1
+          next
+        end
+        action = baja_action
+      else # enable -> alta: el legacy no guarda motivo, usamos el sembrado
+        reason     = alta_for[rt]
+        reason_id  = reason.id
+        snapshot   = reason.reason
+        action     = alta_action
+      end
+
+      rows << {
+        id: r["id"], record_type: rt, record_id: rid,
+        action: action, activity_reason_id: reason_id, reason_snapshot: snapshot,
+        description: r["description"].presence,
+        date: r["date"] || r["created_at"]&.to_date || Date.current,
+        user_id: nil, # los usuarios del legacy no están en esta base
+        created_at: r["created_at"] || now, updated_at: r["updated_at"] || now
+      }
+    end
+
+    ActiveRecord::Base.transaction do
+      del = ActivityHistory.delete_all
+      puts "Borrados #{del} registros previos."
+      rows.each_slice(1000) { |batch| ActivityHistory.insert_all!(batch) }
+      bump_autoincrement("activity_histories", ActivityHistory.maximum(:id))
+    end
+
+    puts "Importados: #{ActivityHistory.count} " \
+         "(bajas #{ActivityHistory.action_baja.count}, altas #{ActivityHistory.action_alta.count})."
+    puts "Saltados: #{skipped.map { |k, v| "#{k}=#{v}" }.join(', ')}" if skipped.any?
+  end
+
   desc "Importa empresas y personas (en orden)"
   task import_all: %i[import_companies import_people]
 end
