@@ -119,6 +119,17 @@ if Vehicle.count.zero?
   puts "Created #{Vehicle.count} vehicles"
 end
 
+puts "Creating activity reasons (altas)..."
+# Los motivos de baja vienen del legacy (rake legacy:import_activity_reasons).
+# Los de alta no existen en el legacy, así que sembramos uno por tipo.
+[
+  [:people,   "Reingreso"],
+  [:vehicles, "Reactivacion"]
+].each do |d_type, reason|
+  ActivityReason.find_or_create_by!(d_type: d_type, kind: :alta, reason: reason)
+end
+puts "Created #{ActivityReason.kind_alta.count} activity reasons (altas)"
+
 puts "\nDone."
 puts "Login: admin    / password123   (admin, CRUD completo)"
 puts "       consulta / password123   (solo lectura)"
