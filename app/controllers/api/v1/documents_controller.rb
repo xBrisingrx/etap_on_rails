@@ -14,7 +14,7 @@ module Api
 
       def show
         authorize @document
-        render json: { data: serialize(@document) }
+        render json: { data: serialize(@document, with_profiles: true) }
       end
 
       def create
@@ -59,12 +59,14 @@ module Api
         params.require(:document).permit(
           :d_type, :name, :description, :expires, :days_of_validity,
           :observations, :renewal_methodology, :monthly_summary, :start_date, :end_date,
-          :document_category_id, :expiration_type_id
+          :document_category_id, :expiration_type_id, :applies_to_all
         )
       end
 
-      def serialize(d)
-        {
+      # with_profiles: incluye los perfiles donde está asignado el documento.
+      # Sólo se pide en el show (en la lista sería un N+1 y payload innecesario).
+      def serialize(d, with_profiles: false)
+        data = {
           id: d.id,
           d_type: d.d_type,
           name: d.name,
@@ -74,6 +76,7 @@ module Api
           observations: d.observations,
           renewal_methodology: d.renewal_methodology,
           monthly_summary: d.monthly_summary,
+          applies_to_all: d.applies_to_all,
           start_date: d.start_date,
           end_date: d.end_date,
           active: d.active,
@@ -81,6 +84,15 @@ module Api
           expiration_type: ({ id: d.expiration_type_id, name: d.expiration_type.name, days: d.expiration_type.days } if d.expiration_type),
           created_at: d.created_at
         }
+        data[:profiles] = serialize_profiles(d) if with_profiles
+        data
+      end
+
+      # Perfiles activos con asignación activa de este documento, por nombre.
+      def serialize_profiles(d)
+        d.documents_profiles.actives.includes(:profile).filter_map do |dp|
+          { id: dp.profile_id, name: dp.profile.name } if dp.profile.active
+        end.sort_by { |p| p[:name] }
       end
     end
   end

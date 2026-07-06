@@ -13,6 +13,9 @@ class Vehicle < ApplicationRecord
   has_many :profiles,  through: :assignments_profiles
   has_many :documents, through: :assignments_documents
 
+  # Al registrar un vehículo se le asignan los documentos "aplica a todos".
+  after_create -> { AssignmentsDocument.assign_globals_to(self, d_type: :vehicles) }
+
   has_many_attached :images
 
   # El legacy permite codes repetidos (mismo vehículo cargado dos veces), así que sólo presencia.

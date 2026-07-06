@@ -13,6 +13,9 @@ class Person < ApplicationRecord
   has_many :profiles,  through: :assignments_profiles
   has_many :documents, through: :assignments_documents
 
+  # Al registrar una persona se le asignan los documentos "aplica a todos".
+  after_create -> { AssignmentsDocument.assign_globals_to(self, d_type: :people) }
+
   validates :file, presence: true
   validates :name, presence: true, length: { minimum: 2 }
   validates :last_name, presence: true, length: { minimum: 2 }

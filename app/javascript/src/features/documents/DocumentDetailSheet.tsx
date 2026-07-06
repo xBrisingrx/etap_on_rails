@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import type { Document } from '@/types'
+import { useDocument } from './useDocuments'
 
 interface Props {
   document: Document | null
@@ -23,7 +24,9 @@ function Field({ label, children, full }: { label: string; children: React.React
 }
 
 export function DocumentDetailSheet({ document, open, onClose, canEdit, onEdit }: Props) {
-  const d = document
+  // El detalle (con perfiles) viene del show; mientras carga usamos el objeto de la lista.
+  const { data: detail } = useDocument(open ? (document?.id ?? null) : null)
+  const d = detail ?? document
 
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
@@ -52,6 +55,9 @@ export function DocumentDetailSheet({ document, open, onClose, canEdit, onEdit }
               )}
 
               <Field label="Resumen mensual">{d.monthly_summary ? 'Sí' : 'No'}</Field>
+              <Field label="Aplica a todos">
+                <Badge variant={d.applies_to_all ? 'default' : 'secondary'}>{d.applies_to_all ? 'Sí' : 'No'}</Badge>
+              </Field>
               <Field label="Vigencia">
                 {d.start_date || d.end_date ? `${d.start_date ?? '—'} → ${d.end_date ?? '—'}` : null}
               </Field>
@@ -65,6 +71,25 @@ export function DocumentDetailSheet({ document, open, onClose, canEdit, onEdit }
               <Field label="Metodología de renovación" full>
                 {d.renewal_methodology && <p className="whitespace-pre-wrap">{d.renewal_methodology}</p>}
               </Field>
+            </div>
+
+            <div className="space-y-2 border-t pt-4">
+              <h3 className="text-sm font-medium">
+                Perfiles{d.profiles ? ` (${d.profiles.length})` : ''}
+              </h3>
+              {d.profiles === undefined ? (
+                <p className="text-sm text-muted-foreground">Cargando…</p>
+              ) : d.profiles.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No está asignado a ningún perfil.</p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {d.profiles.map((p) => (
+                    <Badge key={p.id} variant="secondary">
+                      {p.name}
+                    </Badge>
+                  ))}
+                </div>
+              )}
             </div>
 
             <SheetFooter>

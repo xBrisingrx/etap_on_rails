@@ -23,6 +23,7 @@ const documentSchema = z
     expires: z.boolean(),
     days_of_validity: z.coerce.number().int().optional(),
     monthly_summary: z.boolean(),
+    applies_to_all: z.boolean(),
     observations: z.string().trim().optional().or(z.literal('')),
     renewal_methodology: z.string().trim().optional().or(z.literal('')),
     start_date: z.string().optional().or(z.literal('')),
@@ -75,6 +76,7 @@ export function DocumentFormModal({ documentId, open, onClose, canEdit, dType }:
       expires: false,
       days_of_validity: 1,
       monthly_summary: true,
+      applies_to_all: false,
       observations: '',
       renewal_methodology: '',
       start_date: '',
@@ -110,6 +112,7 @@ export function DocumentFormModal({ documentId, open, onClose, canEdit, dType }:
       expires: document?.expires ?? false,
       days_of_validity: document?.days_of_validity ?? 1,
       monthly_summary: document?.monthly_summary ?? true,
+      applies_to_all: document?.applies_to_all ?? false,
       observations: document?.observations ?? '',
       renewal_methodology: document?.renewal_methodology ?? '',
       start_date: document?.start_date ?? '',
@@ -228,6 +231,17 @@ export function DocumentFormModal({ documentId, open, onClose, canEdit, dType }:
           <div className="space-y-2">
             <Label htmlFor="start_date">Fecha de inicio</Label>
             <Input id="start_date" type="date" disabled={!canEdit} {...register('start_date')} />
+          </div>
+
+          <div className="col-span-2 space-y-1">
+            <div className="flex items-center gap-2">
+              <input id="applies_to_all" type="checkbox" disabled={!canEdit} {...register('applies_to_all')} />
+              <Label htmlFor="applies_to_all">Aplica a todos</Label>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Se asigna automáticamente a {dType === 'people' ? 'todas las personas' : 'todos los vehículos'} (actuales y
+              futuros). {isEdit && 'Al activarlo se asigna a los que ya existen; desactivarlo no quita las asignaciones.'}
+            </p>
           </div>
 
           <div className="col-span-2 space-y-2">
