@@ -42,6 +42,16 @@ module Api
         render json: { data: events.sort_by { |e| [e[:date], e[:document][:name]] } }
       end
 
+      # GET /api/v1/expirations/summary
+      # Estado de renovaciones (sólo documentos que vencen) para la barra de
+      # progreso del calendario: % vigente por tipo y desglose por documento.
+      def summary
+        render json: {
+          people: RenovationSummary.new("people").as_json,
+          vehicles: RenovationSummary.new("vehicles").as_json
+        }
+      end
+
       private
 
       def parse_date(value)

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useExpirations } from '@/features/calendar/useExpirations'
+import { RenovationProgress } from '@/features/calendar/RenovationProgress'
 import type { ExpirationEvent } from '@/types'
 import { cn } from '@/lib/utils'
 
@@ -93,6 +94,8 @@ export function CalendarPage() {
           </Button>
         </div>
       </div>
+
+      <RenovationProgress />
 
       <div className="rounded-lg border bg-background">
         <div className="flex items-center justify-between border-b p-3">
