@@ -103,7 +103,7 @@ export function AppLayout() {
     <div className="min-h-screen bg-muted/30">
       <header className="border-b bg-background">
         <div className="container mx-auto flex h-14 items-center justify-between px-4">
-          <Link to="/personas" className="flex items-center gap-2 font-semibold">
+          <Link to="/calendario" className="flex items-center gap-2 font-semibold">
             <Bus className="size-5 text-primary" />
             <span>Etap on Rails</span>
           </Link>

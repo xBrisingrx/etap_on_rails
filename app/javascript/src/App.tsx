@@ -54,7 +54,7 @@ export function App() {
                 </PrivateRoute>
               }
             >
-              <Route index element={<Navigate to="/personas" replace />} />
+              <Route index element={<Navigate to="/calendario" replace />} />
               {/* Sección Personas (d_type=people): el d_type viaja por la URL */}
               <Route path="personas" element={<PeoplePage />} />
               <Route path="personas/empresas" element={<CompaniesPage dType="people" />} />
