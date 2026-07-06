@@ -2,7 +2,11 @@ class DocumentRenovation < ApplicationRecord
   include Auditable
 
   belongs_to :assignments_document
+  # Póliza que generó esta renovación (renovaciones de Seguro). La aseguradora
+  # se obtiene vía poliza.
+  belongs_to :poliza, optional: true
   has_one :document, through: :assignments_document
+  has_one :aseguradora, through: :poliza
   has_many_attached :files
 
   # Si el documento vence, las fechas de renovación y expiración son obligatorias.

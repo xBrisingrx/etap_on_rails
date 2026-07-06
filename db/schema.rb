@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_20_100002) do
+ActiveRecord::Schema[8.1].define(version: 2026_07_01_100003) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -66,8 +66,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_20_100002) do
     t.index ["d_type", "kind", "reason"], name: "index_activity_reasons_on_d_type_and_kind_and_reason", unique: true
   end
 
+  create_table "aseguradoras", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.string "description"
+    t.string "name", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_aseguradoras_on_name", unique: true
+  end
+
   create_table "assignments_documents", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.boolean "active", default: true, null: false
+    t.bigint "aseguradora_id"
     t.bigint "assignated_id", null: false
     t.string "assignated_type", null: false
     t.datetime "created_at", null: false
@@ -76,6 +86,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_20_100002) do
     t.date "end_date"
     t.date "start_date"
     t.datetime "updated_at", null: false
+    t.index ["aseguradora_id"], name: "index_assignments_documents_on_aseguradora_id"
     t.index ["assignated_type", "assignated_id"], name: "idx_on_assignated_type_assignated_id_1d7bea6808"
     t.index ["document_id"], name: "index_assignments_documents_on_document_id"
   end
@@ -119,13 +130,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_20_100002) do
     t.string "comment"
     t.datetime "created_at", null: false
     t.date "expiration_date"
+    t.bigint "poliza_id"
     t.date "renovation_date"
     t.datetime "updated_at", null: false
     t.index ["assignments_document_id"], name: "index_document_renovations_on_assignments_document_id"
+    t.index ["poliza_id"], name: "index_document_renovations_on_poliza_id"
   end
 
   create_table "documents", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.boolean "active", default: true, null: false
+    t.boolean "applies_to_all", default: false, null: false
     t.datetime "created_at", null: false
     t.integer "d_type", null: false
     t.integer "days_of_validity", default: 1
@@ -138,6 +152,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_20_100002) do
     t.string "name", null: false
     t.text "observations"
     t.text "renewal_methodology"
+    t.boolean "requires_insurer", default: false, null: false
     t.date "start_date"
     t.datetime "updated_at", null: false
     t.index ["d_type"], name: "index_documents_on_d_type"
@@ -207,6 +222,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_20_100002) do
     t.index ["dni"], name: "index_people_on_dni"
     t.index ["file"], name: "index_people_on_file"
     t.index ["last_name"], name: "index_people_on_last_name"
+  end
+
+  create_table "polizas", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
+    t.boolean "active", default: true, null: false
+    t.bigint "aseguradora_id", null: false
+    t.datetime "created_at", null: false
+    t.date "expiration_date"
+    t.string "number"
+    t.date "renovation_date"
+    t.datetime "updated_at", null: false
+    t.index ["aseguradora_id"], name: "index_polizas_on_aseguradora_id"
   end
 
   create_table "profiles", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
@@ -310,15 +336,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_20_100002) do
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "activity_histories", "activity_reasons"
   add_foreign_key "activity_histories", "users"
+  add_foreign_key "assignments_documents", "aseguradoras"
   add_foreign_key "assignments_documents", "documents"
   add_foreign_key "assignments_profiles", "profiles"
   add_foreign_key "document_renovations", "assignments_documents"
+  add_foreign_key "document_renovations", "polizas"
   add_foreign_key "documents", "document_categories"
   add_foreign_key "documents", "expiration_types"
   add_foreign_key "documents_profiles", "documents"
   add_foreign_key "documents_profiles", "profiles"
   add_foreign_key "events", "users"
   add_foreign_key "people", "companies"
+  add_foreign_key "polizas", "aseguradoras"
   add_foreign_key "sessions", "users"
   add_foreign_key "vehicle_models", "vehicle_brands"
   add_foreign_key "vehicles", "companies"

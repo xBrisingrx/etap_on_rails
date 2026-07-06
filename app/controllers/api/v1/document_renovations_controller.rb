@@ -9,7 +9,8 @@ module Api
       def index
         authorize @assignments_document.assignated, :show?
         renovations = @assignments_document.document_renovations.actives
-                                           .includes(files_attachments: :blob)
+                                           .includes(files_attachments: :blob,
+                                                     poliza: [:aseguradora, { files_attachments: :blob }])
                                            .order(expiration_date: :desc, created_at: :desc)
         render json: { data: renovations.map { |r| serialize(r) } }
       end
@@ -58,9 +59,20 @@ module Api
           expiration_date: r.expiration_date,
           comment: r.comment,
           active: r.active,
-          files: r.files.map { |f| { id: f.id, filename: f.filename.to_s, url: rails_blob_path(f, only_path: true) } },
+          files: r.files.map { |f| file_json(f) },
+          # Renovaciones de Seguro: el archivo vive en la póliza, no en la renovación.
+          poliza: r.poliza && {
+            id: r.poliza_id,
+            number: r.poliza.number,
+            aseguradora: r.poliza.aseguradora&.name,
+            files: r.poliza.files.map { |f| file_json(f) }
+          },
           created_at: r.created_at
         }
+      end
+
+      def file_json(file)
+        { id: file.id, filename: file.filename.to_s, url: rails_blob_path(file, only_path: true) }
       end
     end
   end

@@ -22,6 +22,7 @@ import { ReportsPage } from '@/pages/ReportsPage'
 import { DocumentCategoriesPage } from '@/pages/DocumentCategoriesPage'
 import { ExpirationTypesPage } from '@/pages/ExpirationTypesPage'
 import { ActivityReasonsPage } from '@/pages/ActivityReasonsPage'
+import { AseguradorasPage } from '@/pages/AseguradorasPage'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { Toaster } from '@/components/ui/sonner'
 
@@ -81,6 +82,7 @@ export function App() {
               <Route path="vehiculos/marcas" element={<VehicleBrandsPage />} />
               <Route path="vehiculos/modelos" element={<VehicleModelsPage />} />
               <Route path="vehiculos/ubicaciones" element={<VehicleLocationsPage />} />
+              <Route path="aseguradoras" element={<AseguradorasPage />} />
               <Route
                 path="usuarios"
                 element={

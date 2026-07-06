@@ -70,11 +70,14 @@ export interface Document {
   observations: string | null
   renewal_methodology: string | null
   monthly_summary: boolean
+  applies_to_all: boolean // se asigna automáticamente a todas las personas/vehículos del tipo
   start_date: string | null
   end_date: string | null
   active: boolean
   document_category: { id: number; name: string } | null
   expiration_type: { id: number; name: string; days: number | null } | null
+  // Sólo presente en el detalle (show): perfiles activos donde está asignado el documento.
+  profiles?: { id: number; name: string }[]
   created_at: string
 }
 
@@ -163,6 +166,14 @@ export interface AssignmentDocument {
   created_at: string
 }
 
+// Datos de la póliza que generó una renovación de Seguro (el archivo vive acá).
+export interface RenovationPoliza {
+  id: number
+  number: string | null
+  aseguradora: string | null
+  files: RenovationFile[]
+}
+
 export interface DocumentRenovation {
   id: number
   renovation_date: string | null
@@ -170,6 +181,7 @@ export interface DocumentRenovation {
   comment: string | null
   active: boolean
   files: RenovationFile[]
+  poliza: RenovationPoliza | null
   created_at: string
 }
 
@@ -187,6 +199,27 @@ export interface ExpirationEvent {
   assignated_type: AssignatedType
   count: number
   items: ExpirationItem[]
+}
+
+// Estado de renovaciones (sólo documentos que vencen): vigentes / asignados.
+export interface RenovationDocumentStat {
+  id: number
+  name: string
+  total: number // documentos asignados
+  valid: number // con vencimiento vigente
+  percentage: number
+}
+
+export interface RenovationStat {
+  total: number
+  valid: number
+  percentage: number
+  documents: RenovationDocumentStat[]
+}
+
+export interface RenovationSummary {
+  people: RenovationStat
+  vehicles: RenovationStat
 }
 
 // ----- Vehículos -----
@@ -233,6 +266,49 @@ export interface Vehicle {
   vehicle_location: { id: number; name: string } | null
   company: { id: number; name: string } | null
   images: VehicleImage[]
+  created_at: string
+}
+
+// --- Aseguradoras / pólizas ---
+
+export interface Aseguradora {
+  id: number
+  name: string
+  description: string | null
+  active: boolean
+  fleet_count: number
+  created_at: string
+}
+
+// Vehículo de la flota de una aseguradora (GET /aseguradoras/:id/vehicles).
+export interface FleetVehicle {
+  id: number
+  code: string
+  domain: string | null
+  model: string | null
+}
+
+// Vehículo candidato de flota (GET /aseguradoras/fleet_pool): tiene el Seguro
+// asignado, con su aseguradora actual si ya pertenece a una.
+export interface FleetPoolVehicle extends FleetVehicle {
+  aseguradora: { id: number; name: string } | null
+}
+
+export interface PolizaFile {
+  id: number
+  filename: string
+  url: string
+}
+
+export interface Poliza {
+  id: number
+  number: string | null
+  renovation_date: string | null
+  expiration_date: string | null
+  active: boolean
+  renovations_count: number
+  aseguradora: { id: number; name: string }
+  files: PolizaFile[]
   created_at: string
 }
 

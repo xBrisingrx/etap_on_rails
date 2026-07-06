@@ -51,11 +51,25 @@ Rails.application.routes.draw do
       resources :document_categories, concerns: :activable
       resources :expiration_types,    concerns: :activable
 
+      # Aseguradoras: flota de vehículos + pólizas (documento de Seguro).
+      resources :aseguradoras, concerns: :activable do
+        collection do
+          get "fleet_pool", action: :fleet_pool
+        end
+        member do
+          get   "vehicles", action: :vehicles
+          patch "vehicles", action: :set_vehicles
+        end
+        resources :polizas, only: %i[index create destroy]
+      end
+
       # Motivos de alta/baja de personas/vehículos
       resources :activity_reasons, concerns: :activable
 
       # Calendario de vencimientos
-      resources :expirations, only: %i[index]
+      resources :expirations, only: %i[index] do
+        collection { get :summary }
+      end
 
       # Registro de eventos (auditoría), sólo lectura.
       resources :events, only: %i[index show]

@@ -65,6 +65,23 @@ Document.where(document_category_id: nil).update_all(document_category_id: gener
 Document.where(expires: true, expiration_type_id: nil).update_all(expiration_type_id: anual.id)
 puts "Created #{Document.d_type_people.count} documents"
 
+puts "Creating vehicle documents..."
+vehicular = DocumentCategory.find_by(name: "Vehicular")
+# expiration_type 5 = "Anual" en la base real; en una base nueva cae en "1 año".
+anual_365 = ExpirationType.find_by(name: "Anual") || anual
+# El Seguro va a todos los vehículos y está ligado a una aseguradora
+# (requires_insurer marca el único documento que gestiona pólizas/aseguradora).
+# Se impone la configuración aunque el documento ya exista (legacy).
+Document.find_or_initialize_by(name: "Seguro", d_type: :vehicles).update!(
+  expires:           true,
+  days_of_validity:  365,
+  applies_to_all:    true,
+  requires_insurer:  true,
+  document_category: vehicular,
+  expiration_type:   anual_365
+)
+puts "Created #{Document.d_type_vehicles.count} vehicle documents"
+
 if Person.count.zero?
   puts "Creating people..."
   company = Company.d_type_people.first

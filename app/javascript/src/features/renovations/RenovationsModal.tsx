@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
+import { formatDate } from '@/lib/utils'
 import type { AssignmentDocument } from '@/types'
 import { useRenovations, useAddRenovation, useDisableRenovation } from './useRenovations'
 
@@ -146,47 +147,57 @@ export function RenovationsModal({ assignmentDocument, open, onClose, canEdit }:
           ) : renovations.length === 0 ? (
             <p className="text-sm text-muted-foreground">Sin vencimientos registrados.</p>
           ) : (
-            renovations.map((r) => (
-              <div key={r.id} className="flex items-start justify-between gap-3 rounded border bg-muted/30 px-3 py-2">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 text-sm">
-                    {r.expiration_date && <Badge>vence {r.expiration_date}</Badge>}
-                    {r.renovation_date && <span className="text-muted-foreground">renovado {r.renovation_date}</span>}
+            renovations.map((r) => {
+              // El archivo puede estar en la renovación o en la póliza que la generó (Seguro).
+              const attachments = [...r.files, ...(r.poliza?.files ?? [])]
+              return (
+                <div key={r.id} className="flex items-start justify-between gap-3 rounded border bg-muted/30 px-3 py-2">
+                  <div className="space-y-1 text-sm">
+                    <div>
+                      <span className="text-muted-foreground">Renovación: </span>
+                      <span className="font-medium">{r.renovation_date ? formatDate(r.renovation_date) : '—'}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-muted-foreground">Vencimiento: </span>
+                      {r.expiration_date ? <Badge>{formatDate(r.expiration_date)}</Badge> : <span className="font-medium">—</span>}
+                    </div>
+                    {r.comment && <div>{r.comment}</div>}
+                    {r.poliza && (
+                      <div className="text-xs text-muted-foreground">
+                        Póliza {r.poliza.number || 's/n'}
+                        {r.poliza.aseguradora && ` · ${r.poliza.aseguradora}`}
+                      </div>
+                    )}
                   </div>
-                  {r.comment && <div className="text-sm">{r.comment}</div>}
-                  <div className="flex flex-wrap gap-2">
-                    {r.files.map((f) => (
-                      <a
-                        key={f.id}
-                        href={f.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-                      >
-                        <FileText className="size-3" /> {f.filename}
-                      </a>
+
+                  <div className="flex shrink-0 items-center gap-1">
+                    {attachments.map((f) => (
+                      <Button key={f.id} asChild size="icon" variant="ghost" title={`Ver archivo: ${f.filename}`}>
+                        <a href={f.url} target="_blank" rel="noreferrer">
+                          <FileText className="size-4 text-primary" />
+                        </a>
+                      </Button>
                     ))}
-                    {r.files.length === 0 && <span className="text-xs text-muted-foreground">Sin archivos</span>}
+                    {canEdit && (
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        title="Eliminar vencimiento"
+                        onClick={() => {
+                          if (!adId || !confirm('¿Eliminar este vencimiento?')) return
+                          disableRenovation.mutate(
+                            { assignmentsDocumentId: adId, id: r.id },
+                            { onSuccess: () => toast.success('Vencimiento eliminado') },
+                          )
+                        }}
+                      >
+                        <Trash2 className="size-4 text-destructive" />
+                      </Button>
+                    )}
                   </div>
                 </div>
-                {canEdit && (
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    title="Eliminar vencimiento"
-                    onClick={() => {
-                      if (!adId || !confirm('¿Eliminar este vencimiento?')) return
-                      disableRenovation.mutate(
-                        { assignmentsDocumentId: adId, id: r.id },
-                        { onSuccess: () => toast.success('Vencimiento eliminado') },
-                      )
-                    }}
-                  >
-                    <Trash2 className="size-4 text-destructive" />
-                  </Button>
-                )}
-              </div>
-            ))
+              )
+            })
           )}
         </div>
 

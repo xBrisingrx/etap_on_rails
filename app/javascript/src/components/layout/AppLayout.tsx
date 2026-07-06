@@ -16,6 +16,7 @@ import {
   Tag,
   Timer,
   Ban,
+  ShieldCheck,
   type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -69,6 +70,7 @@ const SECTIONS: { label: string; prefix: string; items: SubItem[] }[] = [
       { to: '/vehiculos/modelos', label: 'Modelos', desc: 'Modelos por marca', icon: Boxes },
       { to: '/vehiculos/ubicaciones', label: 'Ubicaciones', desc: 'Lugares de patentamiento', icon: MapPin },
       { to: '/vehiculos/motivos', label: 'Motivos de alta/baja', desc: 'Motivos para dar de alta y baja vehículos', icon: Ban },
+      { to: '/aseguradoras', label: 'Aseguradoras', desc: 'Seguros de flota y carga de pólizas', icon: ShieldCheck },
     ],
   },
   {
@@ -165,31 +167,19 @@ export function AppLayout() {
               </NavigationMenuItem>
 
               {isAdmin && (
-                <>
-                  <NavigationMenuItem>
-                    <NavigationMenuLink asChild active={isActive('/usuarios')}>
-                      <Link
-                        to="/usuarios"
-                        className={cn(navigationMenuTriggerStyle())}
-                        data-active={isActive('/usuarios') || undefined}
-                      >
-                        Usuarios
-                      </Link>
-                    </NavigationMenuLink>
-                  </NavigationMenuItem>
-                  <NavigationMenuItem>
-                    <NavigationMenuLink asChild active={isActive('/eventos')}>
-                      <Link
-                        to="/eventos"
-                        className={cn(navigationMenuTriggerStyle())}
-                        data-active={isActive('/eventos') || undefined}
-                      >
-                        Eventos
-                      </Link>
-                    </NavigationMenuLink>
-                  </NavigationMenuItem>
-                </>
+                <NavigationMenuItem>
+                  <NavigationMenuLink asChild active={isActive('/usuarios')}>
+                    <Link
+                      to="/usuarios"
+                      className={cn(navigationMenuTriggerStyle())}
+                      data-active={isActive('/usuarios') || undefined}
+                    >
+                      Usuarios
+                    </Link>
+                  </NavigationMenuLink>
+                </NavigationMenuItem>
               )}
+              {/* Nav de Eventos oculto a pedido; la ruta /eventos sigue accesible por URL. */}
             </NavigationMenuList>
           </NavigationMenu>
 

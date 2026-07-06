@@ -3,6 +3,8 @@ class AssignmentsDocument < ApplicationRecord
 
   belongs_to :assignated, polymorphic: true
   belongs_to :document
+  # Aseguradora actual (sólo en la asignación del documento de Seguro).
+  belongs_to :aseguradora, optional: true
   has_many :document_renovations, dependent: :destroy
 
   # Un documento no se asigna dos veces al mismo registro (cualquier estado).
@@ -10,6 +12,27 @@ class AssignmentsDocument < ApplicationRecord
 
   scope :actives,   -> { where(active: true) }
   scope :inactives, -> { where(active: false) }
+
+  # Crea (o reactiva) la asignación de un documento a un registro, sin duplicar.
+  # custom: false = gestionada por el sistema (perfil o "aplica a todos"); si ya
+  # existe activa o fue dada de baja manualmente (custom) no se toca.
+  def self.ensure_assigned(assignated_type:, assignated_id:, document_id:, start_date: Date.current)
+    entry = find_by(assignated_type: assignated_type, assignated_id: assignated_id, document_id: document_id)
+    if entry.nil?
+      create!(assignated_type: assignated_type, assignated_id: assignated_id,
+              document_id: document_id, custom: false, start_date: start_date)
+    elsif !entry.active? && !entry.custom?
+      entry.update!(active: true, end_date: nil)
+    end
+  end
+
+  # Asigna a un registro (Person/Vehicle) todos los documentos "aplica a todos"
+  # activos de su tipo. Se llama al crear el registro.
+  def self.assign_globals_to(record, d_type:)
+    Document.actives.applies_globally.where(d_type: d_type).find_each do |doc|
+      ensure_assigned(assignated_type: record.class.name, assignated_id: record.id, document_id: doc.id)
+    end
+  end
 
   # Baja automática (al dar de baja un perfil): sólo si no es custom ni compartido.
   def disable_from_profile(end_date = Date.current)
