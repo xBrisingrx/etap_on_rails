@@ -1,6 +1,7 @@
 require "active_support/core_ext/integer/time"
 
 Rails.application.configure do
+  config.hosts << "6e4d-2802-8012-c106-4100-f427-6e2-5f67-89a3.ngrok-free.app"
   # Settings specified here will take precedence over those in config/application.rb.
 
   # Make code changes take effect immediately without server restart.
@@ -32,13 +33,26 @@ Rails.application.configure do
   config.active_storage.service = :local
 
   # Don't care if the mailer can't send.
-  config.action_mailer.raise_delivery_errors = false
+  config.action_mailer.raise_delivery_errors = true
 
   # Make template changes take effect immediately.
   config.action_mailer.perform_caching = false
 
+  config.action_mailer.delivery_method = :smtp
+  config.action_mailer.perform_deliveries = true
+
   # Set localhost to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = { host: "localhost", port: 3000 }
+
+  config.action_mailer.smtp_settings = {
+    address:              'mail.maurosampaoli.com.ar', # Ej: ://gmail.com o ://tudominio.com
+    port:                 587,                      # Usualmente 587 (TLS) o 465 (SSL)
+    domain:               'maurosampaoli.com.ar',
+    user_name:            ENV['SMTP_USERNAME'],     # Tu correo empresarial completo
+    password:             ENV['SMTP_PASSWORD'],     # Tu contraseña o token de aplicación
+    authentication:       :plain,                   # Puede ser :plain, :login o :cram_md5
+    enable_starttls_auto: true
+  }
 
   # Print deprecation notices to the Rails logger.
   config.active_support.deprecation = :log
