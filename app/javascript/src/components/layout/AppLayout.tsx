@@ -105,7 +105,7 @@ export function AppLayout() {
         <div className="container mx-auto flex h-14 items-center justify-between px-4">
           <Link to="/calendario" className="flex items-center gap-2 font-semibold">
             <Bus className="size-5 text-primary" />
-            <span>Etap on Rails</span>
+            <span>Etap</span>
           </Link>
 
           <NavigationMenu>

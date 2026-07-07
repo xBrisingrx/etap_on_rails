@@ -40,7 +40,7 @@ export function LoginPage() {
           <div className="rounded-full bg-primary/10 p-3">
             <Bus className="size-6 text-primary" />
           </div>
-          <h1 className="text-xl font-semibold">Etap on Rails</h1>
+          <h1 className="text-xl font-semibold">Etap</h1>
           <p className="text-sm text-muted-foreground">Iniciá sesión para continuar</p>
         </div>
 
