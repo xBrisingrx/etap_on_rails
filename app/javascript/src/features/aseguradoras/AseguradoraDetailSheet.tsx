@@ -53,14 +53,17 @@ export function AseguradoraDetailSheet({ aseguradora, open, onClose, canEdit, on
               ) : (fleet?.length ?? 0) === 0 ? (
                 <p className="text-sm text-muted-foreground">Sin vehículos asignados.</p>
               ) : (
-                <div className="flex flex-wrap gap-1.5">
+                <ul className="divide-y rounded-md border">
                   {fleet!.map((v) => (
-                    <Badge key={v.id} variant="secondary" title={v.model ?? undefined}>
-                      {v.code}
-                      {v.domain ? ` · ${v.domain}` : ''}
-                    </Badge>
+                    <li key={v.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                      <div>
+                        <span className="font-medium">{v.code}</span>
+                        {v.model && <span className="text-muted-foreground"> · {v.model}</span>}
+                      </div>
+                      <span className="font-mono text-xs text-muted-foreground">{v.domain || '—'}</span>
+                    </li>
                   ))}
-                </div>
+                </ul>
               )}
             </div>
 
