@@ -222,6 +222,19 @@ export interface RenovationSummary {
   vehicles: RenovationStat
 }
 
+// ----- Novedades (documentos vencidos por persona / vehículo) -----
+
+export interface ExpiredNewsRow {
+  id: number
+  label: string
+  expired: number // cantidad de documentos vencidos
+}
+
+export interface ExpiredNews {
+  people: ExpiredNewsRow[]
+  vehicles: ExpiredNewsRow[]
+}
+
 // ----- Recursos (habilitados / inhabilitados) -----
 
 export interface ResourceStat {

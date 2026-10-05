@@ -71,6 +71,7 @@ Rails.application.routes.draw do
         collection do
           get :summary
           get :resources
+          get :news
         end
       end
 

@@ -24,6 +24,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function login(login: string, password: string) {
     const r = await api.post<{ user: User }>('/session', { login, password })
+    // Cada inicio de sesión vuelve a mostrar el modal de novedades.
+    sessionStorage.removeItem(`etap:news-seen:${r.data.user.id}`)
     setUser(r.data.user)
     return r.data.user
   }

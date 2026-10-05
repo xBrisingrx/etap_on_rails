@@ -62,6 +62,16 @@ module Api
         }
       end
 
+      # GET /api/v1/expirations/news
+      # Novedades para el modal de inicio de sesión: personas y vehículos con
+      # más de un documento vencido.
+      def news
+        render json: {
+          people: ExpiredDocumentsNews.new("people").as_json,
+          vehicles: ExpiredDocumentsNews.new("vehicles").as_json
+        }
+      end
+
       private
 
       def parse_date(value)

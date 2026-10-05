@@ -29,6 +29,7 @@ import {
   NavigationMenuTrigger,
   navigationMenuTriggerStyle,
 } from '@/components/ui/navigation-menu'
+import { NewsDialog } from '@/features/news/NewsDialog'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 
@@ -199,6 +200,9 @@ export function AppLayout() {
       <main className="container mx-auto px-4 py-6">
         <Outlet />
       </main>
+
+      {/* Novedades: documentos vencidos, una vez por sesión. */}
+      <NewsDialog />
     </div>
   )
 }
