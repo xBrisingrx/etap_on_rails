@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CalendarDays, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useExpirations } from '@/features/calendar/useExpirations'
 import { RenovationProgress } from '@/features/calendar/RenovationProgress'
+import { ResourcesSummary } from '@/features/calendar/ResourcesSummary'
 import type { ExpirationEvent } from '@/types'
 import { cn } from '@/lib/utils'
 
@@ -23,6 +24,7 @@ export function CalendarPage() {
   const [month, setMonth] = useState(today.getMonth()) // 0-based
   const [dType, setDType] = useState('')
   const [selected, setSelected] = useState<ExpirationEvent | null>(null)
+  const [sidebarOpen, setSidebarOpen] = useState(true)
 
   const daysInMonth = new Date(year, month + 1, 0).getDate()
   const from = ymd(year, month, 1)
@@ -73,11 +75,21 @@ export function CalendarPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold">
-            <CalendarDays className="size-6 text-primary" /> Calendario de vencimientos
-          </h1>
-          <p className="text-sm text-muted-foreground">Documentos que vencen cada día. Hacé click para ver a quiénes.</p>
+        <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setSidebarOpen((o) => !o)}
+            title={sidebarOpen ? 'Ocultar panel' : 'Mostrar panel'}
+          >
+            {sidebarOpen ? <PanelLeftClose className="size-4" /> : <PanelLeftOpen className="size-4" />}
+          </Button>
+          <div>
+            <h1 className="flex items-center gap-2 text-2xl font-semibold">
+              <CalendarDays className="size-6 text-primary" /> Calendario de vencimientos
+            </h1>
+            <p className="text-sm text-muted-foreground">Documentos que vencen cada día. Hacé click para ver a quiénes.</p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <select
@@ -95,62 +107,78 @@ export function CalendarPage() {
         </div>
       </div>
 
-      <RenovationProgress />
-
-      <div className="rounded-lg border bg-background">
-        <div className="flex items-center justify-between border-b p-3">
-          <Button variant="ghost" size="icon" onClick={prevMonth} title="Mes anterior">
-            <ChevronLeft className="size-4" />
-          </Button>
-          <div className="text-lg font-medium">
-            {MONTHS[month]} {year}
-            {isLoading && <span className="ml-2 text-xs text-muted-foreground">cargando…</span>}
+      <div className="flex gap-4">
+        {/* Sidebar colapsable */}
+        <div
+          className={cn(
+            'shrink-0 overflow-hidden transition-all duration-300 ease-in-out',
+            sidebarOpen ? 'w-72 opacity-100' : 'w-0 opacity-0',
+          )}
+        >
+          <div className="w-72 space-y-3">
+            <RenovationProgress />
+            <ResourcesSummary />
           </div>
-          <Button variant="ghost" size="icon" onClick={nextMonth} title="Mes siguiente">
-            <ChevronRight className="size-4" />
-          </Button>
         </div>
 
-        <div className="grid grid-cols-7 border-b text-center text-xs font-medium text-muted-foreground">
-          {WEEKDAYS.map((w) => (
-            <div key={w} className="py-2">
-              {w}
-            </div>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-7">
-          {cells.map((day, i) => {
-            if (day === null) return <div key={i} className="min-h-24 border-b border-r bg-muted/20" />
-            const dateStr = ymd(year, month, day)
-            const dayEvents = byDay.get(dateStr) ?? []
-            const isToday = dateStr === todayStr
-            return (
-              <div key={i} className="min-h-24 space-y-1 border-b border-r p-1.5">
-                <div className={cn('text-right text-xs', isToday && 'font-bold text-primary')}>
-                  <span className={cn(isToday && 'rounded bg-primary px-1.5 py-0.5 text-primary-foreground')}>{day}</span>
-                </div>
-                <div className="space-y-1">
-                  {dayEvents.map((e, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => setSelected(e)}
-                      title={`${e.document.name} · ${e.count}`}
-                      className={cn(
-                        'flex w-full items-center justify-between gap-1 rounded px-1.5 py-0.5 text-left text-xs',
-                        e.d_type === 'people'
-                          ? 'bg-primary/15 text-primary hover:bg-primary/25'
-                          : 'bg-orange-500/15 text-orange-700 hover:bg-orange-500/25',
-                      )}
-                    >
-                      <span className="truncate">{e.document.name}</span>
-                      <span className="shrink-0 font-semibold">{e.count}</span>
-                    </button>
-                  ))}
-                </div>
+        {/* Calendario */}
+        <div className="min-w-0 flex-1">
+          <div className="rounded-lg border bg-background">
+            <div className="flex items-center justify-between border-b p-3">
+              <Button variant="ghost" size="icon" onClick={prevMonth} title="Mes anterior">
+                <ChevronLeft className="size-4" />
+              </Button>
+              <div className="text-lg font-medium">
+                {MONTHS[month]} {year}
+                {isLoading && <span className="ml-2 text-xs text-muted-foreground">cargando…</span>}
               </div>
-            )
-          })}
+              <Button variant="ghost" size="icon" onClick={nextMonth} title="Mes siguiente">
+                <ChevronRight className="size-4" />
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-7 border-b text-center text-xs font-medium text-muted-foreground">
+              {WEEKDAYS.map((w) => (
+                <div key={w} className="py-2">
+                  {w}
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-7">
+              {cells.map((day, i) => {
+                if (day === null) return <div key={i} className="min-h-24 border-b border-r bg-muted/20" />
+                const dateStr = ymd(year, month, day)
+                const dayEvents = byDay.get(dateStr) ?? []
+                const isToday = dateStr === todayStr
+                return (
+                  <div key={i} className="min-h-24 space-y-1 border-b border-r p-1.5">
+                    <div className={cn('text-right text-xs', isToday && 'font-bold text-primary')}>
+                      <span className={cn(isToday && 'rounded bg-primary px-1.5 py-0.5 text-primary-foreground')}>{day}</span>
+                    </div>
+                    <div className="space-y-1">
+                      {dayEvents.map((e, idx) => (
+                        <button
+                          key={idx}
+                          onClick={() => setSelected(e)}
+                          title={`${e.document.name} · ${e.count}`}
+                          className={cn(
+                            'flex w-full items-center justify-between gap-1 rounded px-1.5 py-0.5 text-left text-xs',
+                            e.d_type === 'people'
+                              ? 'bg-primary/15 text-primary hover:bg-primary/25'
+                              : 'bg-orange-500/15 text-orange-700 hover:bg-orange-500/25',
+                          )}
+                        >
+                          <span className="truncate">{e.document.name}</span>
+                          <span className="shrink-0 font-semibold">{e.count}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
         </div>
       </div>
 

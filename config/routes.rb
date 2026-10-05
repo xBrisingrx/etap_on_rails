@@ -68,7 +68,10 @@ Rails.application.routes.draw do
 
       # Calendario de vencimientos
       resources :expirations, only: %i[index] do
-        collection { get :summary }
+        collection do
+          get :summary
+          get :resources
+        end
       end
 
       # Registro de eventos (auditoría), sólo lectura.

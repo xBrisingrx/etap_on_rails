@@ -52,6 +52,16 @@ module Api
         }
       end
 
+      # GET /api/v1/expirations/resources
+      # Cantidad de personas/vehículos habilitados (todos los docs vigentes)
+      # vs inhabilitados (al menos un doc vencido) para el widget Recursos.
+      def resources
+        render json: {
+          people: ResourceSummary.new("people").as_json,
+          vehicles: ResourceSummary.new("vehicles").as_json
+        }
+      end
+
       private
 
       def parse_date(value)

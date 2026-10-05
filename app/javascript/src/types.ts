@@ -222,6 +222,19 @@ export interface RenovationSummary {
   vehicles: RenovationStat
 }
 
+// ----- Recursos (habilitados / inhabilitados) -----
+
+export interface ResourceStat {
+  total: number
+  enabled: number
+  disabled: number
+}
+
+export interface ResourcesSummary {
+  people: ResourceStat
+  vehicles: ResourceStat
+}
+
 // ----- Vehículos -----
 
 export interface VehicleType {
