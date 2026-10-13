@@ -177,8 +177,9 @@ export function RenovationsModal({ assignmentDocument, open, onClose, canEdit }:
             <p className="text-sm text-muted-foreground">Sin vencimientos registrados.</p>
           ) : (
             renovations.map((r) => {
-              // El archivo puede estar en la renovación o en la póliza que la generó (Seguro).
-              const attachments = [...r.files, ...(r.poliza?.files ?? [])]
+              // El archivo puede estar en la renovación, en la póliza que la generó
+              // (Seguro) o en la carga en lote (Patente).
+              const attachments = [...r.files, ...(r.poliza?.files ?? []), ...(r.renovation_batch?.files ?? [])]
               return (
                 <div key={r.id} className="flex items-start justify-between gap-3 rounded border bg-muted/30 px-3 py-2">
                   <div className="space-y-1 text-sm">
@@ -195,6 +196,11 @@ export function RenovationsModal({ assignmentDocument, open, onClose, canEdit }:
                       <div className="text-xs text-muted-foreground">
                         Póliza {r.poliza.number || 's/n'}
                         {r.poliza.aseguradora && ` · ${r.poliza.aseguradora}`}
+                      </div>
+                    )}
+                    {r.renovation_batch && (
+                      <div className="text-xs text-muted-foreground">
+                        Comprobante {r.renovation_batch.receipt_number || 's/n'}
                       </div>
                     )}
                   </div>

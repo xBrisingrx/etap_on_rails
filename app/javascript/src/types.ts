@@ -184,6 +184,13 @@ export interface RenovationPoliza {
   files: RenovationFile[]
 }
 
+// Carga en lote que generó una renovación (Patente): el comprobante vive acá.
+export interface RenovationBatchRef {
+  id: number
+  receipt_number: string | null
+  files: RenovationFile[]
+}
+
 export interface DocumentRenovation {
   id: number
   renovation_date: string | null
@@ -192,6 +199,7 @@ export interface DocumentRenovation {
   active: boolean
   files: RenovationFile[]
   poliza: RenovationPoliza | null
+  renovation_batch: RenovationBatchRef | null
   created_at: string
 }
 

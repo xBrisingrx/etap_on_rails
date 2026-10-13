@@ -10,7 +10,8 @@ module Api
         authorize @assignments_document.assignated, :show?
         renovations = @assignments_document.document_renovations.actives
                                            .includes(files_attachments: :blob,
-                                                     poliza: [:aseguradora, { files_attachments: :blob }])
+                                                     poliza: [:aseguradora, { files_attachments: :blob }],
+                                                     renovation_batch: { files_attachments: :blob })
                                            .order(expiration_date: :desc, created_at: :desc)
         render json: { data: renovations.map { |r| serialize(r) } }
       end
@@ -66,6 +67,12 @@ module Api
             number: r.poliza.number,
             aseguradora: r.poliza.aseguradora&.name,
             files: r.poliza.files.map { |f| file_json(f) }
+          },
+          # Renovaciones cargadas en lote (Patente): el comprobante vive en el lote.
+          renovation_batch: r.renovation_batch && {
+            id: r.renovation_batch_id,
+            receipt_number: r.renovation_batch.receipt_number,
+            files: r.renovation_batch.files.map { |f| file_json(f) }
           },
           created_at: r.created_at
         }
