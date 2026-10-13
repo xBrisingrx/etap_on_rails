@@ -8,8 +8,26 @@ import { useExpiredNews } from './useExpiredNews'
 import type { DType, ExpiredNewsRow } from '@/types'
 import { cn } from '@/lib/utils'
 
-// Se muestra una vez por sesión del navegador, por usuario.
-const seenKey = (userId: number) => `etap:news-seen:${userId}`
+// Día en que el modal se mostró por última vez, por usuario.
+// Va en localStorage (no sessionStorage) porque tiene que sobrevivir al cierre
+// de la pestaña y del navegador: la sesión queda abierta y lo que importa es
+// que aparezca en la primera carga de la jornada siguiente.
+const lastShownKey = (userId: number) => `etap:news-last-shown:${userId}`
+
+// Fecha local en YYYY-MM-DD. A propósito no usamos toISOString(), que da UTC:
+// acá son las 21:00 y ya sería "mañana", así que el día no coincidiría con la
+// jornada laboral.
+function today() {
+  const now = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}
+
+// Primera vez en el día. Un valor ausente o ilegible no coincide con hoy, así
+// que cuenta como pendiente.
+function firstTimeToday(userId: number) {
+  return localStorage.getItem(lastShownKey(userId)) !== today()
+}
 
 function NewsTable({ rows, unit }: { rows: ExpiredNewsRow[]; unit: string }) {
   if (rows.length === 0) {
@@ -44,26 +62,34 @@ function NewsTable({ rows, unit }: { rows: ExpiredNewsRow[]; unit: string }) {
 }
 
 export function NewsDialog() {
-  const { user } = useAuth()
+  const { user, justLoggedIn, consumeJustLoggedIn } = useAuth()
   const [open, setOpen] = useState(false)
   const [tab, setTab] = useState<DType>('people')
 
-  // Si ya se mostró en esta sesión, no volvemos a pedir los datos.
-  const [alreadySeen] = useState(() => (user ? sessionStorage.getItem(seenKey(user.id)) === '1' : true))
+  // Se decide una sola vez, al montar: recién iniciada la sesión, o primera
+  // carga del día. Si no corresponde, el endpoint no se pide.
+  const [shouldCheck] = useState(() => (user ? justLoggedIn || firstTimeToday(user.id) : false))
 
-  const { data } = useExpiredNews(!!user && !alreadySeen)
+  const { data } = useExpiredNews(shouldCheck)
+
+  // El flag de login es de un solo uso: ya lo leímos arriba, lo apagamos.
+  useEffect(() => {
+    if (justLoggedIn) consumeJustLoggedIn()
+  }, [justLoggedIn, consumeJustLoggedIn])
 
   const people = data?.people ?? []
   const vehicles = data?.vehicles ?? []
   const hasNews = people.length > 0 || vehicles.length > 0
 
-  // Abre el modal al llegar los datos, sólo si hay algo que avisar.
+  // Abre el modal al llegar los datos, sólo si hay algo que avisar. El día se
+  // registra cuando el modal aparece, no cuando se consulta: si no hay
+  // novedades no se guarda nada y se vuelve a chequear en el próximo ingreso.
   useEffect(() => {
-    if (!user || alreadySeen || !data || !hasNews) return
-    sessionStorage.setItem(seenKey(user.id), '1')
+    if (!shouldCheck || !user || !data || !hasNews) return
+    localStorage.setItem(lastShownKey(user.id), today())
     setTab(people.length > 0 ? 'people' : 'vehicles')
     setOpen(true)
-  }, [user, alreadySeen, data, hasNews, people.length])
+  }, [shouldCheck, user, data, hasNews, people.length])
 
   const rows = tab === 'people' ? people : vehicles
 
