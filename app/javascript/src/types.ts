@@ -151,7 +151,15 @@ export interface RenovationFile {
 
 export interface AssignmentDocument {
   id: number
-  document: { id: number; name: string; expires: boolean; days_of_validity: number | null; category: string | null }
+  document: {
+    id: number
+    name: string
+    expires: boolean
+    days_of_validity: number | null
+    category: string | null
+    // Documento de Seguro: se carga desde la póliza de la aseguradora.
+    requires_insurer: boolean
+  }
   custom: boolean
   start_date: string | null
   end_date: string | null

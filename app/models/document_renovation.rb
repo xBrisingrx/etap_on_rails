@@ -13,6 +13,15 @@ class DocumentRenovation < ApplicationRecord
   validates :renovation_date, presence: { message: "es obligatoria" }, if: :document_expires?
   validates :expiration_date, presence: { message: "es obligatoria" }, if: :document_expires?
 
+  # El Seguro se carga exclusivamente desde la póliza de la aseguradora, que es
+  # lo único que da trazabilidad de qué póliza cubre a qué vehículo.
+  # PolizaLoader siempre setea `poliza`, así que el fan-out sigue funcionando;
+  # lo que queda bloqueado es la carga manual desde la vista de vencimientos.
+  #
+  # Sólo on: :create. Hay miles de renovaciones de Seguro viejas sin póliza y
+  # tienen que poder seguir editándose y dándose de baja.
+  validate :insurance_loaded_from_poliza, on: :create
+
   scope :actives,   -> { where(active: true) }
   scope :inactives, -> { where(active: false) }
 
@@ -24,5 +33,12 @@ class DocumentRenovation < ApplicationRecord
 
   def document_expires?
     assignments_document&.document&.expires?
+  end
+
+  def insurance_loaded_from_poliza
+    return if poliza_id.present?
+    return unless assignments_document&.document&.requires_insurer?
+
+    errors.add(:base, "El Seguro se carga desde la póliza de la aseguradora, no desde los vencimientos.")
   end
 end

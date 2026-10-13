@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Plus, Trash2, Paperclip, Upload, X, FileText } from 'lucide-react'
+import { Plus, Trash2, Paperclip, Upload, X, FileText, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -29,6 +29,8 @@ export function RenovationsModal({ assignmentDocument, open, onClose, canEdit }:
   const adId = assignmentDocument?.id ?? null
   const expires = assignmentDocument?.document.expires ?? false
   const daysOfValidity = assignmentDocument?.document.days_of_validity ?? null
+  // El Seguro se carga desde la póliza de la aseguradora: acá es sólo lectura.
+  const managedByPoliza = assignmentDocument?.document.requires_insurer ?? false
 
   const { data: renovations = [], isLoading } = useRenovations(open ? adId : null)
   const addRenovation = useAddRenovation()
@@ -93,12 +95,30 @@ export function RenovationsModal({ assignmentDocument, open, onClose, canEdit }:
         <DialogHeader>
           <DialogTitle>Vencimientos · {assignmentDocument?.document.name}</DialogTitle>
           <DialogDescription>
-            {expires ? 'Registrá renovaciones con su fecha de vencimiento y archivos.' : 'Este documento no vence; podés adjuntar archivos.'}
+            {managedByPoliza
+              ? 'Historial de vigencias del Seguro. Se cargan desde la póliza de la aseguradora.'
+              : expires
+                ? 'Registrá renovaciones con su fecha de vencimiento y archivos.'
+                : 'Este documento no vence; podés adjuntar archivos.'}
           </DialogDescription>
         </DialogHeader>
 
+        {/* El Seguro no se carga acá: se propaga desde la póliza. */}
+        {managedByPoliza && (
+          <div className="flex items-start gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
+            <div>
+              <p className="font-medium">El Seguro se carga desde la póliza</p>
+              <p className="text-muted-foreground">
+                Andá a Vehículos → Aseguradoras, abrí la aseguradora y cargá la póliza. El vencimiento se registra
+                automáticamente en todos los vehículos de su flota.
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* ----- Alta de vencimiento ----- */}
-        {canEdit && (
+        {canEdit && !managedByPoliza && (
           <div className="space-y-3 rounded-lg border p-3">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
