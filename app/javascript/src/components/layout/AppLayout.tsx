@@ -17,6 +17,7 @@ import {
   Timer,
   Ban,
   ShieldCheck,
+  Receipt,
   type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -66,6 +67,7 @@ const SECTIONS: { label: string; prefix: string; items: SubItem[] }[] = [
       { to: '/vehiculos/documentos', label: 'Documentos', desc: 'Documentación requerida', icon: FileBadge },
       { to: '/vehiculos/asignar-perfiles', label: 'Asignar perfiles', desc: 'Perfiles por vehículo', icon: ClipboardList },
       { to: '/vehiculos/asignar-documentos', label: 'Asignar documentos', desc: 'Documentación por vehículo', icon: FileCheck },
+      { to: '/vehiculos/patente', label: 'Patente', desc: 'Cargar el pago y aplicarlo a varios vehículos', icon: Receipt },
       { to: '/vehiculos/tipos', label: 'Tipos', desc: 'Tipos de vehículo', icon: Shapes },
       { to: '/vehiculos/marcas', label: 'Marcas', desc: 'Marcas', icon: Tags },
       { to: '/vehiculos/modelos', label: 'Modelos', desc: 'Modelos por marca', icon: Boxes },

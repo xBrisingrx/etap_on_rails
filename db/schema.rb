@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_07_01_100003) do
+ActiveRecord::Schema[8.1].define(version: 2026_07_02_100002) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -131,15 +131,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_01_100003) do
     t.datetime "created_at", null: false
     t.date "expiration_date"
     t.bigint "poliza_id"
+    t.bigint "renovation_batch_id"
     t.date "renovation_date"
     t.datetime "updated_at", null: false
     t.index ["assignments_document_id"], name: "index_document_renovations_on_assignments_document_id"
     t.index ["poliza_id"], name: "index_document_renovations_on_poliza_id"
+    t.index ["renovation_batch_id"], name: "index_document_renovations_on_renovation_batch_id"
   end
 
   create_table "documents", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.boolean "active", default: true, null: false
     t.boolean "applies_to_all", default: false, null: false
+    t.boolean "batch_loaded", default: false, null: false
     t.datetime "created_at", null: false
     t.integer "d_type", null: false
     t.integer "days_of_validity", default: 1
@@ -248,6 +251,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_01_100003) do
     t.index ["name", "d_type"], name: "index_profiles_on_name_and_d_type", unique: true
   end
 
+  create_table "renovation_batches", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.bigint "document_id", null: false
+    t.date "expiration_date"
+    t.string "receipt_number"
+    t.date "renovation_date"
+    t.datetime "updated_at", null: false
+    t.index ["document_id"], name: "index_renovation_batches_on_document_id"
+  end
+
   create_table "sessions", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "ip_address"
@@ -341,6 +355,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_01_100003) do
   add_foreign_key "assignments_profiles", "profiles"
   add_foreign_key "document_renovations", "assignments_documents"
   add_foreign_key "document_renovations", "polizas"
+  add_foreign_key "document_renovations", "renovation_batches"
   add_foreign_key "documents", "document_categories"
   add_foreign_key "documents", "expiration_types"
   add_foreign_key "documents_profiles", "documents"
@@ -348,6 +363,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_01_100003) do
   add_foreign_key "events", "users"
   add_foreign_key "people", "companies"
   add_foreign_key "polizas", "aseguradoras"
+  add_foreign_key "renovation_batches", "documents"
   add_foreign_key "sessions", "users"
   add_foreign_key "vehicle_models", "vehicle_brands"
   add_foreign_key "vehicles", "companies"

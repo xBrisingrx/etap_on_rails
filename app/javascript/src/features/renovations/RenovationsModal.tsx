@@ -29,8 +29,20 @@ export function RenovationsModal({ assignmentDocument, open, onClose, canEdit }:
   const adId = assignmentDocument?.id ?? null
   const expires = assignmentDocument?.document.expires ?? false
   const daysOfValidity = assignmentDocument?.document.days_of_validity ?? null
-  // El Seguro se carga desde la póliza de la aseguradora: acá es sólo lectura.
-  const managedByPoliza = assignmentDocument?.document.requires_insurer ?? false
+  // Documentos que se cargan desde su propio módulo: acá son sólo lectura.
+  const requiresInsurer = assignmentDocument?.document.requires_insurer ?? false
+  const batchLoaded = assignmentDocument?.document.batch_loaded ?? false
+  const managedElsewhere = requiresInsurer || batchLoaded
+
+  const managedNotice = requiresInsurer
+    ? {
+        title: 'El Seguro se carga desde la póliza',
+        body: 'Andá a Vehículos → Aseguradoras, abrí la aseguradora y cargá la póliza. El vencimiento se registra automáticamente en todos los vehículos de su flota.',
+      }
+    : {
+        title: `${assignmentDocument?.document.name} se carga en lote`,
+        body: 'Andá a Vehículos → Patente, cargá el pago una vez y elegí a qué vehículos se aplica.',
+      }
 
   const { data: renovations = [], isLoading } = useRenovations(open ? adId : null)
   const addRenovation = useAddRenovation()
@@ -95,30 +107,27 @@ export function RenovationsModal({ assignmentDocument, open, onClose, canEdit }:
         <DialogHeader>
           <DialogTitle>Vencimientos · {assignmentDocument?.document.name}</DialogTitle>
           <DialogDescription>
-            {managedByPoliza
-              ? 'Historial de vigencias del Seguro. Se cargan desde la póliza de la aseguradora.'
+            {managedElsewhere
+              ? 'Historial de vigencias. Se cargan desde el módulo correspondiente.'
               : expires
                 ? 'Registrá renovaciones con su fecha de vencimiento y archivos.'
                 : 'Este documento no vence; podés adjuntar archivos.'}
           </DialogDescription>
         </DialogHeader>
 
-        {/* El Seguro no se carga acá: se propaga desde la póliza. */}
-        {managedByPoliza && (
+        {/* Estos documentos no se cargan acá: se propagan desde su módulo. */}
+        {managedElsewhere && (
           <div className="flex items-start gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
             <div>
-              <p className="font-medium">El Seguro se carga desde la póliza</p>
-              <p className="text-muted-foreground">
-                Andá a Vehículos → Aseguradoras, abrí la aseguradora y cargá la póliza. El vencimiento se registra
-                automáticamente en todos los vehículos de su flota.
-              </p>
+              <p className="font-medium">{managedNotice.title}</p>
+              <p className="text-muted-foreground">{managedNotice.body}</p>
             </div>
           </div>
         )}
 
         {/* ----- Alta de vencimiento ----- */}
-        {canEdit && !managedByPoliza && (
+        {canEdit && !managedElsewhere && (
           <div className="space-y-3 rounded-lg border p-3">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">

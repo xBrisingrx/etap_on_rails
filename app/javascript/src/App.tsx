@@ -19,6 +19,7 @@ import { AssignDocumentsPage } from '@/pages/AssignDocumentsPage'
 import { VencimientosPage } from '@/pages/VencimientosPage'
 import { CalendarPage } from '@/pages/CalendarPage'
 import { GatePage } from '@/pages/GatePage'
+import { PatentePage } from '@/pages/PatentePage'
 import { VerificationPage } from '@/pages/VerificationPage'
 import { ReportsPage } from '@/pages/ReportsPage'
 import { DocumentCategoriesPage } from '@/pages/DocumentCategoriesPage'
@@ -101,6 +102,7 @@ export function App() {
               <Route path="vehiculos/asignar-perfiles" element={<AssignProfilesPage assignatedType="Vehicle" dType="vehicles" />} />
               <Route path="vehiculos/asignar-documentos" element={<AssignDocumentsPage assignatedType="Vehicle" dType="vehicles" />} />
               <Route path="vehiculos/motivos" element={<ActivityReasonsPage dType="vehicles" />} />
+              <Route path="vehiculos/patente" element={<PatentePage />} />
               {/* Vencimientos (renovaciones de documentación) */}
               <Route path="vencimientos/personas" element={<VencimientosPage assignatedType="Person" />} />
               <Route path="vencimientos/vehiculos" element={<VencimientosPage assignatedType="Vehicle" />} />

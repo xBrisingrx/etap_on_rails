@@ -78,6 +78,14 @@ Rails.application.routes.draw do
       # Registro de eventos (auditoría), sólo lectura.
       resources :events, only: %i[index show]
 
+      # Carga en lote de vencimientos (Patente y otros documentos marcados).
+      resources :renovation_batches, only: %i[index create destroy] do
+        collection do
+          get :documents
+          get :targets
+        end
+      end
+
       # Control de acceso (QR de aptitud). `lookup` va antes que :token para
       # que no se lo coma la ruta con comodín.
       get "compliance/lookup", to: "compliance#lookup"

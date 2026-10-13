@@ -69,8 +69,10 @@ module Api
           id: ad.id,
           document: { id: ad.document_id, name: ad.document.name, expires: ad.document.expires,
                       days_of_validity: ad.document.days_of_validity, category: ad.document.document_category&.name,
-                      # El Seguro no se carga desde acá: la UI oculta el alta.
-                      requires_insurer: ad.document.requires_insurer },
+                      # Documentos que se cargan desde su propio módulo (Seguro
+                      # vía póliza, Patente en lote): la UI oculta el alta.
+                      requires_insurer: ad.document.requires_insurer,
+                      batch_loaded: ad.document.batch_loaded },
           custom: ad.custom,
           start_date: ad.start_date,
           end_date: ad.end_date,

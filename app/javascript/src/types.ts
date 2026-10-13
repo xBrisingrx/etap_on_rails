@@ -159,6 +159,8 @@ export interface AssignmentDocument {
     category: string | null
     // Documento de Seguro: se carga desde la póliza de la aseguradora.
     requires_insurer: boolean
+    // Documento que se carga en lote desde su propio módulo (Patente).
+    batch_loaded: boolean
   }
   custom: boolean
   start_date: string | null
@@ -228,6 +230,38 @@ export interface RenovationStat {
 export interface RenovationSummary {
   people: RenovationStat
   vehicles: RenovationStat
+}
+
+// ----- Carga en lote de vencimientos (Patente y otros) -----
+
+// Documento marcado para cargarse en lote desde su propio módulo.
+export interface BatchDocument {
+  id: number
+  name: string
+  d_type: DType
+  expires: boolean
+  days_of_validity: number | null
+}
+
+// Vehículo seleccionable: tiene el documento asignado y está activo.
+export interface BatchTarget {
+  id: number
+  code: string
+  domain: string | null
+  model: string | null
+  location: string | null
+}
+
+export interface RenovationBatch {
+  id: number
+  document: { id: number; name: string }
+  receipt_number: string | null
+  renovation_date: string | null
+  expiration_date: string | null
+  active: boolean
+  renovations_count: number
+  files: RenovationFile[]
+  created_at: string
 }
 
 // ----- Control de acceso (QR de aptitud) -----
