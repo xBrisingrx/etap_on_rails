@@ -4,6 +4,15 @@ module Api
     # El vencimiento vigente de un documento asignado es la expiración del último
     # vencimiento activo (el de mayor expiration_date).
     class ExpirationsController < BaseController
+      # Todas las acciones exponen datos de personas y vehículos (nombres y
+      # estado documental), así que piden sesión y lectura del sistema: admin y
+      # user. El portero queda afuera, su único permiso es el control de acceso
+      # (ver ComplianceController).
+      #
+      # Se delega en la policy en vez de listar roles acá, para que
+      # ApplicationPolicy siga siendo la única fuente de verdad.
+      before_action :authorize_read
+
       # GET /api/v1/expirations?from=YYYY-MM-DD&to=YYYY-MM-DD&d_type=people|vehicles
       def index
         from = parse_date(params[:from]) || Date.current.beginning_of_month
@@ -73,6 +82,10 @@ module Api
       end
 
       private
+
+      def authorize_read
+        authorize Document, :index?
+      end
 
       def parse_date(value)
         Date.parse(value) if value.present?
