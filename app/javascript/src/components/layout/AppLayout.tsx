@@ -167,6 +167,18 @@ export function AppLayout() {
                 </NavigationMenuLink>
               </NavigationMenuItem>
 
+              <NavigationMenuItem>
+                <NavigationMenuLink asChild active={isActive('/movil')}>
+                  <Link
+                    to="/movil"
+                    className={cn(navigationMenuTriggerStyle())}
+                    data-active={isActive('/movil') || undefined}
+                  >
+                    Código de acceso
+                  </Link>
+                </NavigationMenuLink>
+              </NavigationMenuItem>
+
               {isAdmin && (
                 <NavigationMenuItem>
                   <NavigationMenuLink asChild active={isActive('/usuarios')}>

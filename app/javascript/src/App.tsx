@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from '@/lib/queryClient'
 import { AuthProvider, useAuth } from '@/lib/auth'
@@ -18,6 +18,8 @@ import { AssignProfilesPage } from '@/pages/AssignProfilesPage'
 import { AssignDocumentsPage } from '@/pages/AssignDocumentsPage'
 import { VencimientosPage } from '@/pages/VencimientosPage'
 import { CalendarPage } from '@/pages/CalendarPage'
+import { GatePage } from '@/pages/GatePage'
+import { VerificationPage } from '@/pages/VerificationPage'
 import { ReportsPage } from '@/pages/ReportsPage'
 import { DocumentCategoriesPage } from '@/pages/DocumentCategoriesPage'
 import { ExpirationTypesPage } from '@/pages/ExpirationTypesPage'
@@ -28,8 +30,24 @@ import { Toaster } from '@/components/ui/sonner'
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth()
+  const location = useLocation()
   if (loading) return <div className="p-8 text-center text-muted-foreground">Cargando…</div>
-  if (!user) return <Navigate to="/login" replace />
+  // Guardamos a dónde quería ir para volver ahí después del login.
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  // El portero sólo opera el control de acceso: no entra al resto del sistema.
+  if (user.role === 'portero') return <Navigate to="/movil" replace />
+  return <>{children}</>
+}
+
+// Lectura del QR (estado de aptitud): sólo portero y admin.
+function GateRoute({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useAuth()
+  const location = useLocation()
+  if (loading) return <div className="p-8 text-center text-muted-foreground">Cargando…</div>
+  // Clave para el flujo del QR: al escanear sin sesión, después de loguearse
+  // el usuario vuelve al token que estaba leyendo.
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  if (user.role !== 'admin' && user.role !== 'portero') return <Navigate to="/" replace />
   return <>{children}</>
 }
 
@@ -46,6 +64,18 @@ export function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
+            {/* Resultado del QR: requiere sesión de admin o portero. */}
+            <Route
+              path="/verificar/:token"
+              element={
+                <GateRoute>
+                  <VerificationPage />
+                </GateRoute>
+              }
+            />
+            {/* Autoconsulta pública: cualquiera saca el QR de sí mismo o de un
+                vehículo. El estado no se ve acá, sólo al escanear. */}
+            <Route path="/movil" element={<GatePage />} />
             <Route
               path="/"
               element={

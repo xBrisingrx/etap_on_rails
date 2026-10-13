@@ -1,4 +1,4 @@
-export type Role = 'admin' | 'user'
+export type Role = 'admin' | 'user' | 'portero'
 export type DType = 'people' | 'vehicles'
 
 export interface User {
@@ -220,6 +220,40 @@ export interface RenovationStat {
 export interface RenovationSummary {
   people: RenovationStat
   vehicles: RenovationStat
+}
+
+// ----- Control de acceso (QR de aptitud) -----
+
+// Candidato devuelto por el lookup de DNI / dominio, con su token firmado.
+export interface ComplianceCandidate {
+  type: AssignatedType
+  id: number
+  label: string
+  detail: string | null
+  token: string
+}
+
+export interface ComplianceLookupResult {
+  data: ComplianceCandidate[]
+  expires_in: number // segundos de validez del token
+}
+
+export interface ComplianceExpiredDoc {
+  name: string
+  expiration_date: string
+}
+
+export interface ComplianceResult {
+  type: AssignatedType
+  id: number
+  label: string
+  detail: string | null
+  apto: boolean
+  total: number
+  valid: number
+  expired: ComplianceExpiredDoc[]
+  missing: { name: string }[]
+  checked_at: string
 }
 
 // ----- Novedades (documentos vencidos por persona / vehículo) -----

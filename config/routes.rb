@@ -78,6 +78,11 @@ Rails.application.routes.draw do
       # Registro de eventos (auditoría), sólo lectura.
       resources :events, only: %i[index show]
 
+      # Control de acceso (QR de aptitud). `lookup` va antes que :token para
+      # que no se lo coma la ruta con comodín.
+      get "compliance/lookup", to: "compliance#lookup"
+      get "compliance/:token", to: "compliance#show"
+
       # Reportes descargables (Excel).
       get "reports/matriz", to: "reports#matriz"
     end

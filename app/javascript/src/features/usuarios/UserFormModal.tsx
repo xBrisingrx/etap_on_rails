@@ -30,7 +30,7 @@ function buildUserSchema(isEdit: boolean) {
   const base = {
     name: z.string().trim().min(2, 'Mínimo 2 caracteres'),
     email_address: z.string().trim().toLowerCase().email('Email no válido'),
-    role: z.enum(['user', 'admin']),
+    role: z.enum(['user', 'admin', 'portero']),
   }
 
   if (isEdit) {
@@ -55,7 +55,7 @@ function buildUserSchema(isEdit: boolean) {
 type FormData = {
   name: string
   email_address: string
-  role: 'user' | 'admin'
+  role: 'user' | 'admin' | 'portero'
   password: string
   username?: string
 }
@@ -178,6 +178,7 @@ export function UserFormModal({ user, open, onClose }: Props) {
             >
               <option value="user">user (solo lectura)</option>
               <option value="admin">admin (CRUD completo)</option>
+              <option value="portero">portero (solo control de acceso)</option>
             </select>
             {errors.role && <p className="text-sm text-destructive">{errors.role.message}</p>}
           </div>

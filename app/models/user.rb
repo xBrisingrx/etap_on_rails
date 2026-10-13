@@ -7,7 +7,9 @@ class User < ApplicationRecord
   normalizes :email_address, with: ->(e) { e.strip.downcase }
   normalizes :username,      with: ->(u) { u.to_s.strip.downcase.presence }
 
-  enum :role, { user: 0, admin: 1 }
+  # portero: sólo opera la vista de control de acceso (genera el QR de
+  # verificación). No tiene acceso de lectura al resto del sistema.
+  enum :role, { user: 0, admin: 1, portero: 2 }
 
   validates :email_address, presence: true, uniqueness: true
   validates :username,

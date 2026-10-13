@@ -1,22 +1,32 @@
 import { useState } from 'react'
-import { useNavigate, Navigate } from 'react-router-dom'
+import { useNavigate, Navigate, useLocation } from 'react-router-dom'
 import { Bus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/lib/auth'
+import type { Role } from '@/types'
+
+// El portero no tiene acceso al sistema de escritorio: va al control de acceso.
+function homeFor(role: Role) {
+  return role === 'portero' ? '/movil' : '/personas'
+}
 
 export function LoginPage() {
   const { user, login, loading } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  // Ruta que intentó abrir antes de loguearse (por ejemplo el /verificar/:token
+  // de un QR escaneado).
+  const from = (location.state as { from?: string } | null)?.from
   const [loginId, setLoginId] = useState('admin')
   const [password, setPassword] = useState('password123')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   if (loading) return null
-  if (user) return <Navigate to="/personas" replace />
+  if (user) return <Navigate to={from ?? homeFor(user.role)} replace />
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -25,7 +35,7 @@ export function LoginPage() {
     try {
       const u = await login(loginId, password)
       toast.success(`Bienvenido, ${u.name}`, { description: 'Ingresaste al sistema correctamente.' })
-      navigate('/personas')
+      navigate(from ?? homeFor(u.role), { replace: true })
     } catch {
       setError('Credenciales inválidas')
     } finally {

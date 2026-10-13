@@ -8,8 +8,10 @@ class ApplicationPolicy
     @record = record
   end
 
-  def index?   = user.present?
-  def show?    = user.present?
+  # El portero queda fuera de la lectura general: su único permiso es la
+  # verificación de aptitud (ver Api::V1::ComplianceController).
+  def index?   = user.present? && !user.portero?
+  def show?    = user.present? && !user.portero?
   def create?  = user&.admin?
   def new?     = create?
   def update?  = user&.admin?
