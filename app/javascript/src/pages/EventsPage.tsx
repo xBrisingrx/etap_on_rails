@@ -21,6 +21,9 @@ const FIELD_LABELS: Record<string, string> = {
   email: 'Email',
   last_name: 'Apellido',
   file: 'Legajo',
+  // Propagación de un documento "aplica a todos" (ver GlobalDocumentAssigner).
+  assignments_created: 'Asignaciones creadas',
+  assignments_reactivated: 'Asignaciones reactivadas',
 }
 
 function entityLabel(e: AuditEvent) {

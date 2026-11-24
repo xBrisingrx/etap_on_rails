@@ -48,12 +48,8 @@ class Document < ApplicationRecord
   private
 
   # Asigna este documento a todas las personas/vehículos activos de su tipo.
+  # En lote: ver GlobalDocumentAssigner.
   def assign_to_all_records
-    klass = d_type_people? ? Person : Vehicle
-    klass.actives.find_each do |record|
-      AssignmentsDocument.ensure_assigned(
-        assignated_type: klass.name, assignated_id: record.id, document_id: id
-      )
-    end
+    GlobalDocumentAssigner.new(self).call
   end
 end
