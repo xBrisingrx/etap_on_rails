@@ -10,7 +10,24 @@ import { VehicleDetailSheet } from '@/features/vehicles/VehicleDetailSheet'
 import { useVehicles, useDisableVehicle, useEnableVehicle } from '@/features/vehicles/useVehicles'
 import { StatusChangeModal, type StatusChangePayload } from '@/features/activity/StatusChangeModal'
 import { useAuth } from '@/lib/auth'
-import type { Vehicle, ActivityKind } from '@/types'
+import { VEHICLE_STATUS_LABELS, type Vehicle, type ActivityKind } from '@/types'
+
+// Los cuatro estados. "En proceso" se distingue en ámbar: sigue siendo un
+// alta/baja válida, sólo le faltan documentos.
+function StatusBadge({ vehicle }: { vehicle: Vehicle }) {
+  const label = VEHICLE_STATUS_LABELS[vehicle.status] ?? (vehicle.active ? 'Activo' : 'Inactivo')
+  const pending = vehicle.pending_documents ?? []
+  const title = pending.length > 0 ? `Falta: ${pending.map((d) => d.name).join(', ')}` : undefined
+
+  if (vehicle.in_process) {
+    return (
+      <Badge variant="outline" className="border-amber-400 bg-amber-50 text-amber-800" title={title}>
+        {label}
+      </Badge>
+    )
+  }
+  return <Badge variant={vehicle.active ? 'default' : 'secondary'}>{label}</Badge>
+}
 
 export function VehiclesPage() {
   const { user } = useAuth()
@@ -163,7 +180,7 @@ export function VehiclesPage() {
                   <TableCell>{v.vehicle_type?.name || '—'}</TableCell>
                   <TableCell className="text-muted-foreground">{v.company?.name || '—'}</TableCell>
                   <TableCell className="text-center">
-                    <Badge variant={v.active ? 'default' : 'secondary'}>{v.active ? 'Activo' : 'Inactivo'}</Badge>
+                    <StatusBadge vehicle={v} />
                   </TableCell>
                   <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                     <Button size="icon" variant="ghost" onClick={() => openEdit(v.id)} title="Ver / editar">

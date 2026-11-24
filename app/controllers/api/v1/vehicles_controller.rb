@@ -99,6 +99,11 @@ module Api
           year: v.year,
           observations: v.observations,
           active: v.active,
+          in_process: v.in_process,
+          # activo | activo_en_proceso | inactivo | inactivo_en_proceso
+          status: v.status,
+          # Sólo en el detalle: qué documentos faltan para cerrar el proceso.
+          pending_documents: (v.pending_process_documents.map { |d| { id: d.id, name: d.name } } if v.in_process?),
           vehicle_type: ({ id: v.vehicle_type_id, name: v.vehicle_type.name } if v.vehicle_type),
           vehicle_model: ({ id: v.vehicle_model_id, name: v.vehicle_model.name } if v.vehicle_model),
           vehicle_brand: ({ id: v.vehicle_brand.id, name: v.vehicle_brand.name } if v.vehicle_brand),

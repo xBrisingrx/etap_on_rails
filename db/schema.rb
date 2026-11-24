@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_07_02_100002) do
+ActiveRecord::Schema[8.1].define(version: 2026_07_02_110001) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -155,6 +155,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_02_100002) do
     t.string "name", null: false
     t.text "observations"
     t.text "renewal_methodology"
+    t.boolean "required_for_alta", default: false, null: false
+    t.boolean "required_for_baja", default: false, null: false
     t.boolean "requires_insurer", default: false, null: false
     t.date "start_date"
     t.datetime "updated_at", null: false
@@ -331,6 +333,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_02_100002) do
     t.datetime "created_at", null: false
     t.string "domain"
     t.string "engine"
+    t.boolean "in_process", default: false, null: false
     t.text "observations"
     t.string "seats"
     t.datetime "updated_at", null: false
@@ -341,6 +344,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_02_100002) do
     t.index ["code"], name: "index_vehicles_on_code"
     t.index ["company_id"], name: "index_vehicles_on_company_id"
     t.index ["domain"], name: "index_vehicles_on_domain"
+    t.index ["in_process"], name: "index_vehicles_on_in_process"
     t.index ["vehicle_location_id"], name: "index_vehicles_on_vehicle_location_id"
     t.index ["vehicle_model_id"], name: "index_vehicles_on_vehicle_model_id"
     t.index ["vehicle_type_id"], name: "index_vehicles_on_vehicle_type_id"

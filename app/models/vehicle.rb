@@ -1,6 +1,8 @@
 class Vehicle < ApplicationRecord
   include Auditable
   include HasActivityHistory
+  # Después de HasActivityHistory: extiende change_status! con super.
+  include HasProcessState
 
   belongs_to :vehicle_type
   belongs_to :vehicle_model

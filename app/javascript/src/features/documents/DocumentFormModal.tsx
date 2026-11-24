@@ -24,6 +24,8 @@ const documentSchema = z
     days_of_validity: z.coerce.number().int().optional(),
     monthly_summary: z.boolean(),
     applies_to_all: z.boolean(),
+    required_for_alta: z.boolean(),
+    required_for_baja: z.boolean(),
     observations: z.string().trim().optional().or(z.literal('')),
     renewal_methodology: z.string().trim().optional().or(z.literal('')),
     start_date: z.string().optional().or(z.literal('')),
@@ -77,6 +79,8 @@ export function DocumentFormModal({ documentId, open, onClose, canEdit, dType }:
       days_of_validity: 1,
       monthly_summary: true,
       applies_to_all: false,
+      required_for_alta: false,
+      required_for_baja: false,
       observations: '',
       renewal_methodology: '',
       start_date: '',
@@ -113,6 +117,8 @@ export function DocumentFormModal({ documentId, open, onClose, canEdit, dType }:
       days_of_validity: document?.days_of_validity ?? 1,
       monthly_summary: document?.monthly_summary ?? true,
       applies_to_all: document?.applies_to_all ?? false,
+      required_for_alta: document?.required_for_alta ?? false,
+      required_for_baja: document?.required_for_baja ?? false,
       observations: document?.observations ?? '',
       renewal_methodology: document?.renewal_methodology ?? '',
       start_date: document?.start_date ?? '',
@@ -243,6 +249,28 @@ export function DocumentFormModal({ documentId, open, onClose, canEdit, dType }:
               futuros). {isEdit && 'Al activarlo se asigna a los que ya existen; desactivarlo no quita las asignaciones.'}
             </p>
           </div>
+
+          {/* Requisitos de proceso: hoy sólo los vehículos tienen el estado. */}
+          {dType === 'vehicles' && (
+            <div className="col-span-2 space-y-2 rounded-md border p-3">
+              <p className="text-sm font-medium">Requisitos de alta y baja</p>
+
+              <div className="flex items-center gap-2">
+                <input id="required_for_alta" type="checkbox" disabled={!canEdit} {...register('required_for_alta')} />
+                <Label htmlFor="required_for_alta">Necesario para el alta</Label>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <input id="required_for_baja" type="checkbox" disabled={!canEdit} {...register('required_for_baja')} />
+                <Label htmlFor="required_for_baja">Necesario para la baja</Label>
+              </div>
+
+              <p className="text-xs text-muted-foreground">
+                El vehículo queda “en proceso” hasta tener este documento al día. Se le asigna al darlo de alta o de
+                baja, y rige desde ahora: los vehículos ya registrados no se ven afectados.
+              </p>
+            </div>
+          )}
 
           <div className="col-span-2 space-y-2">
             <Label htmlFor="observations">Observaciones</Label>

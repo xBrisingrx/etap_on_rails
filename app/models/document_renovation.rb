@@ -28,8 +28,17 @@ class DocumentRenovation < ApplicationRecord
   # tienen que poder seguir editándose y dándose de baja.
   validate :loaded_from_its_own_module, on: :create
 
+  # Modelos que tienen estado de proceso (incluyen HasProcessState). Agregar
+  # "Person" acá el día que se extienda a personas.
+  PROCESS_STATE_TYPES = %w[Vehicle].freeze
+
   scope :actives,   -> { where(active: true) }
   scope :inactives, -> { where(active: false) }
+
+  # Cargar una renovación puede cerrar un alta/baja que estaba en proceso.
+  # after_save y no after_commit: así el cambio de estado es atómico con la
+  # renovación (si una se revierte, la otra también).
+  after_save :refresh_process_state
 
   def disable = update(active: false)
 
@@ -39,6 +48,20 @@ class DocumentRenovation < ApplicationRecord
 
   def document_expires?
     assignments_document&.document&.expires?
+  end
+
+  # Cierra el proceso si con esta renovación quedó completo.
+  #
+  # El filtro barato va primero: la gran mayoría de las renovaciones son de
+  # registros que no están en proceso, y el índice de in_process resuelve el
+  # descarte sin instanciar el modelo. Importa porque las cargas en lote
+  # generan cientos de renovaciones de una vez.
+  def refresh_process_state
+    assignated_type = assignments_document&.assignated_type
+    return unless PROCESS_STATE_TYPES.include?(assignated_type)
+    return unless assignated_type.constantize.where(id: assignments_document.assignated_id, in_process: true).exists?
+
+    assignments_document.assignated.refresh_process_state!
   end
 
   def loaded_from_its_own_module

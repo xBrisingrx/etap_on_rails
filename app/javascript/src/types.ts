@@ -71,6 +71,9 @@ export interface Document {
   renewal_methodology: string | null
   monthly_summary: boolean
   applies_to_all: boolean // se asigna automáticamente a todas las personas/vehículos del tipo
+  // Requisitos para cerrar un alta o una baja (deja el vehículo "en proceso").
+  required_for_alta: boolean
+  required_for_baja: boolean
   start_date: string | null
   end_date: string | null
   active: boolean
@@ -360,6 +363,17 @@ export interface VehicleImage {
   url: string
 }
 
+// Cuatro estados: el alta/baja queda "en proceso" hasta tener al día los
+// documentos marcados como requeridos para esa acción.
+export type VehicleStatus = 'activo' | 'activo_en_proceso' | 'inactivo' | 'inactivo_en_proceso'
+
+export const VEHICLE_STATUS_LABELS: Record<VehicleStatus, string> = {
+  activo: 'Activo',
+  activo_en_proceso: 'Activo en proceso',
+  inactivo: 'Inactivo',
+  inactivo_en_proceso: 'Inactivo en proceso',
+}
+
 export interface Vehicle {
   id: number
   code: string
@@ -370,6 +384,11 @@ export interface Vehicle {
   year: number | null
   observations: string | null
   active: boolean
+  // Estado de proceso: le faltan documentos para cerrar el alta o la baja.
+  in_process: boolean
+  status: VehicleStatus
+  // Sólo cuando está en proceso: qué documentos faltan.
+  pending_documents?: { id: number; name: string }[] | null
   vehicle_type: { id: number; name: string } | null
   vehicle_model: { id: number; name: string } | null
   vehicle_brand: { id: number; name: string } | null
