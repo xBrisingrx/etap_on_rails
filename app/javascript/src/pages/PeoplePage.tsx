@@ -9,6 +9,8 @@ import { PersonFormModal } from '@/features/people/PersonFormModal'
 import { PersonDetailSheet } from '@/features/people/PersonDetailSheet'
 import { usePeople, useDisablePerson, useEnablePerson } from '@/features/people/usePeople'
 import { StatusChangeModal, type StatusChangePayload } from '@/features/activity/StatusChangeModal'
+import { PendingDocumentsModal } from '@/features/activity/PendingDocumentsModal'
+import { ProcessStatusBadge } from '@/features/activity/ProcessStatusBadge'
 import { useAuth } from '@/lib/auth'
 import type { Person, ActivityKind } from '@/types'
 
@@ -24,6 +26,8 @@ export function PeoplePage() {
   const [modalOpen, setModalOpen] = useState(false)
   const [detailPerson, setDetailPerson] = useState<Person | null>(null)
   const [statusTarget, setStatusTarget] = useState<{ person: Person; action: ActivityKind } | null>(null)
+  // Persona de la que se están mirando los documentos pendientes.
+  const [pendingId, setPendingId] = useState<number | null>(null)
 
   const { data, isLoading } = usePeople({ q, active, page, per_page: perPage })
   const disablePerson = useDisablePerson()
@@ -148,8 +152,14 @@ export function PeoplePage() {
                   <TableCell>{p.fullname}</TableCell>
                   <TableCell className="text-muted-foreground">{p.dni || '—'}</TableCell>
                   <TableCell className="text-muted-foreground">{p.company?.name || '—'}</TableCell>
-                  <TableCell className="text-center">
-                    <Badge variant={p.active ? 'default' : 'secondary'}>{p.active ? 'Activa' : 'Inactiva'}</Badge>
+                  {/* stopPropagation: la fila entera abre el detalle de la persona. */}
+                  <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
+                    <ProcessStatusBadge
+                      status={p.status}
+                      active={p.active}
+                      inProcess={p.in_process}
+                      onShowPending={() => setPendingId(p.id)}
+                    />
                   </TableCell>
                   <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                     <Button size="icon" variant="ghost" onClick={() => openEdit(p.id)} title="Ver / editar">
@@ -199,6 +209,13 @@ export function PeoplePage() {
       </div>
 
       <PersonFormModal personId={editingId} open={modalOpen} onClose={() => setModalOpen(false)} canEdit={canEdit} />
+
+      <PendingDocumentsModal
+        type="Person"
+        id={pendingId}
+        open={pendingId !== null}
+        onClose={() => setPendingId(null)}
+      />
 
       <PersonDetailSheet
         person={detailPerson}

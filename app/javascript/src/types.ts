@@ -40,6 +40,11 @@ export interface Person {
   phone: string | null
   start_activity: string | null
   active: boolean
+  // Estado de proceso: le faltan documentos para cerrar el alta o la baja.
+  in_process: boolean
+  status: ProcessStatus
+  // Sólo en el detalle y cuando está en proceso: qué documentos faltan.
+  pending_documents?: PendingDocument[]
   company: { id: number; name: string } | null
   // Sólo presentes en el detalle (show/create/update)
   dni_file?: FileInfo | null
@@ -364,14 +369,22 @@ export interface VehicleImage {
 }
 
 // Cuatro estados: el alta/baja queda "en proceso" hasta tener al día los
-// documentos marcados como requeridos para esa acción.
-export type VehicleStatus = 'activo' | 'activo_en_proceso' | 'inactivo' | 'inactivo_en_proceso'
+// documentos marcados como requeridos para esa acción. Aplica a personas y
+// vehículos por igual.
+export type ProcessStatus = 'activo' | 'activo_en_proceso' | 'inactivo' | 'inactivo_en_proceso'
 
-export const VEHICLE_STATUS_LABELS: Record<VehicleStatus, string> = {
+export const PROCESS_STATUS_LABELS: Record<ProcessStatus, string> = {
   activo: 'Activo',
   activo_en_proceso: 'Activo en proceso',
   inactivo: 'Inactivo',
   inactivo_en_proceso: 'Inactivo en proceso',
+}
+
+// Documento que falta para cerrar un alta o una baja.
+export interface PendingDocument {
+  id: number
+  name: string
+  expires: boolean
 }
 
 export interface Vehicle {
@@ -386,9 +399,9 @@ export interface Vehicle {
   active: boolean
   // Estado de proceso: le faltan documentos para cerrar el alta o la baja.
   in_process: boolean
-  status: VehicleStatus
-  // Sólo cuando está en proceso: qué documentos faltan.
-  pending_documents?: { id: number; name: string }[] | null
+  status: ProcessStatus
+  // Sólo en el detalle y cuando está en proceso: qué documentos faltan.
+  pending_documents?: PendingDocument[]
   vehicle_type: { id: number; name: string } | null
   vehicle_model: { id: number; name: string } | null
   vehicle_brand: { id: number; name: string } | null

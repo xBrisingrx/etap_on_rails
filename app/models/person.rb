@@ -1,6 +1,8 @@
 class Person < ApplicationRecord
   include Auditable
   include HasActivityHistory
+  # Después de HasActivityHistory: extiende change_status! con super.
+  include HasProcessState
 
   belongs_to :company
 

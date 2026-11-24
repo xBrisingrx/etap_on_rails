@@ -15,7 +15,7 @@ module Api
 
       def show
         authorize @vehicle
-        render json: { data: serialize(@vehicle) }
+        render json: { data: serialize(@vehicle, with_pending: true) }
       end
 
       def create
@@ -88,8 +88,10 @@ module Api
         params.dig(:vehicle, :images)
       end
 
-      def serialize(v)
-        {
+      # with_pending: qué documentos faltan para cerrar el alta/baja en proceso.
+      # Sólo en el show: calcularlo en la lista sería un N+1 por fila.
+      def serialize(v, with_pending: false)
+        data = {
           id: v.id,
           code: v.code,
           domain: v.domain,
@@ -102,8 +104,6 @@ module Api
           in_process: v.in_process,
           # activo | activo_en_proceso | inactivo | inactivo_en_proceso
           status: v.status,
-          # Sólo en el detalle: qué documentos faltan para cerrar el proceso.
-          pending_documents: (v.pending_process_documents.map { |d| { id: d.id, name: d.name } } if v.in_process?),
           vehicle_type: ({ id: v.vehicle_type_id, name: v.vehicle_type.name } if v.vehicle_type),
           vehicle_model: ({ id: v.vehicle_model_id, name: v.vehicle_model.name } if v.vehicle_model),
           vehicle_brand: ({ id: v.vehicle_brand.id, name: v.vehicle_brand.name } if v.vehicle_brand),
@@ -112,6 +112,10 @@ module Api
           images: v.images.map { |img| { id: img.id, filename: img.filename.to_s, url: rails_blob_path(img, only_path: true) } },
           created_at: v.created_at
         }
+        if with_pending && v.in_process?
+          data[:pending_documents] = v.pending_process_documents.map { |d| { id: d.id, name: d.name, expires: d.expires } }
+        end
+        data
       end
     end
   end

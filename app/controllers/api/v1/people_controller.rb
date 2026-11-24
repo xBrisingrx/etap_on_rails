@@ -13,7 +13,7 @@ module Api
 
       def show
         authorize @person
-        render json: { data: serialize(@person, with_files: true) }
+        render json: { data: serialize(@person, with_files: true, with_pending: true) }
       end
 
       def create
@@ -72,7 +72,7 @@ module Api
         )
       end
 
-      def serialize(p, with_files: false)
+      def serialize(p, with_files: false, with_pending: false)
         h = {
           id: p.id,
           file: p.file,
@@ -89,6 +89,9 @@ module Api
           phone: p.phone,
           start_activity: p.start_activity,
           active: p.active,
+          in_process: p.in_process,
+          # activo | activo_en_proceso | inactivo | inactivo_en_proceso
+          status: p.status,
           company: ({ id: p.company_id, name: p.company.name } if p.company),
           created_at: p.created_at
         }
@@ -96,6 +99,11 @@ module Api
           h[:dni_file] = file_info(p.dni_file)
           h[:cuil_file] = file_info(p.cuil_file)
           h[:start_activity_file] = file_info(p.start_activity_file)
+        end
+        # Qué documentos faltan para cerrar el alta/baja en proceso. Igual que
+        # with_files, sólo en el detalle: por fila sería un N+1.
+        if with_pending && p.in_process?
+          h[:pending_documents] = p.pending_process_documents.map { |d| { id: d.id, name: d.name, expires: d.expires } }
         end
         h
       end

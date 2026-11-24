@@ -250,27 +250,26 @@ export function DocumentFormModal({ documentId, open, onClose, canEdit, dType }:
             </p>
           </div>
 
-          {/* Requisitos de proceso: hoy sólo los vehículos tienen el estado. */}
-          {dType === 'vehicles' && (
-            <div className="col-span-2 space-y-2 rounded-md border p-3">
-              <p className="text-sm font-medium">Requisitos de alta y baja</p>
+          {/* Requisitos de proceso: aplica a personas y vehículos por igual. */}
+          <div className="col-span-2 space-y-2 rounded-md border p-3">
+            <p className="text-sm font-medium">Requisitos de alta y baja</p>
 
-              <div className="flex items-center gap-2">
-                <input id="required_for_alta" type="checkbox" disabled={!canEdit} {...register('required_for_alta')} />
-                <Label htmlFor="required_for_alta">Necesario para el alta</Label>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <input id="required_for_baja" type="checkbox" disabled={!canEdit} {...register('required_for_baja')} />
-                <Label htmlFor="required_for_baja">Necesario para la baja</Label>
-              </div>
-
-              <p className="text-xs text-muted-foreground">
-                El vehículo queda “en proceso” hasta tener este documento al día. Se le asigna al darlo de alta o de
-                baja, y rige desde ahora: los vehículos ya registrados no se ven afectados.
-              </p>
+            <div className="flex items-center gap-2">
+              <input id="required_for_alta" type="checkbox" disabled={!canEdit} {...register('required_for_alta')} />
+              <Label htmlFor="required_for_alta">Necesario para el alta</Label>
             </div>
-          )}
+
+            <div className="flex items-center gap-2">
+              <input id="required_for_baja" type="checkbox" disabled={!canEdit} {...register('required_for_baja')} />
+              <Label htmlFor="required_for_baja">Necesario para la baja</Label>
+            </div>
+
+            <p className="text-xs text-muted-foreground">
+              {dType === 'people' ? 'La persona queda' : 'El vehículo queda'} “en proceso” hasta tener este documento al
+              día. Se le asigna al darlo de alta o de baja, y rige desde ahora:{' '}
+              {dType === 'people' ? 'las personas' : 'los vehículos'} ya registrados no se ven afectados.
+            </p>
+          </div>
 
           <div className="col-span-2 space-y-2">
             <Label htmlFor="observations">Observaciones</Label>

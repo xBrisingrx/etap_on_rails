@@ -28,9 +28,8 @@ class DocumentRenovation < ApplicationRecord
   # tienen que poder seguir editándose y dándose de baja.
   validate :loaded_from_its_own_module, on: :create
 
-  # Modelos que tienen estado de proceso (incluyen HasProcessState). Agregar
-  # "Person" acá el día que se extienda a personas.
-  PROCESS_STATE_TYPES = %w[Vehicle].freeze
+  # Modelos que tienen estado de proceso (incluyen HasProcessState).
+  PROCESS_STATE_TYPES = %w[Person Vehicle].freeze
 
   scope :actives,   -> { where(active: true) }
   scope :inactives, -> { where(active: false) }
