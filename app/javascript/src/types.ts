@@ -76,9 +76,8 @@ export interface Document {
   renewal_methodology: string | null
   monthly_summary: boolean
   applies_to_all: boolean // se asigna automáticamente a todas las personas/vehículos del tipo
-  // Requisitos para cerrar un alta o una baja (deja el vehículo "en proceso").
+  // Requisito para cerrar un alta. Los de la baja los define el motivo.
   required_for_alta: boolean
-  required_for_baja: boolean
   start_date: string | null
   end_date: string | null
   active: boolean
@@ -107,6 +106,13 @@ export interface ExpirationType {
 }
 
 export type ActivityKind = 'baja' | 'alta'
+
+// Documento que exige un motivo de baja.
+export interface ReasonDocument {
+  id: number
+  document: { id: number; name: string; expires: boolean }
+  created_at: string
+}
 
 export interface ActivityReason {
   id: number

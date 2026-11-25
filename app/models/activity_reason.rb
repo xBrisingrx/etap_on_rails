@@ -8,6 +8,9 @@ class ActivityReason < ApplicationRecord
   enum :kind,   { baja: 1, alta: 2 }, prefix: true
 
   has_many :activity_histories, dependent: :restrict_with_error
+  # Documentos que exige este motivo para cerrar la baja (sólo kind: baja).
+  has_many :activity_reason_documents, dependent: :destroy
+  has_many :documents, through: :activity_reason_documents
 
   validates :d_type, presence: true
   validates :kind, presence: true

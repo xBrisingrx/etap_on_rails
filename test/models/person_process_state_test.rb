@@ -71,8 +71,9 @@ class PersonProcessStateTest < ActiveSupport::TestCase
     assert_equal "activo", p.reload.status
   end
 
-  test "la baja queda en proceso si falta su documento" do
-    doc = document("Telegrama", expires: false, required_for_baja: true)
+  test "la baja queda en proceso si falta un documento del motivo" do
+    doc = document("Telegrama", expires: false)
+    @motivo_baja.documents << doc
     p = person
     assert_equal "activo", p.reload.status, "el doc es de baja, no afecta el alta"
 
@@ -100,7 +101,7 @@ class PersonProcessStateTest < ActiveSupport::TestCase
   end
 
   test "el historial de la baja se registra igual" do
-    document("Telegrama", expires: false, required_for_baja: true)
+    @motivo_baja.documents << document("Telegrama", expires: false)
     p = person
 
     assert_difference -> { p.activity_histories.count }, 1 do

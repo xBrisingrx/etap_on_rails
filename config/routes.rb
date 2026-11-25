@@ -64,7 +64,10 @@ Rails.application.routes.draw do
       end
 
       # Motivos de alta/baja de personas/vehículos
-      resources :activity_reasons, concerns: :activable
+      resources :activity_reasons, concerns: :activable do
+        # Documentos que exige el motivo para cerrar la baja.
+        resources :activity_reason_documents, only: %i[index create destroy]
+      end
 
       # Calendario de vencimientos
       resources :expirations, only: %i[index] do

@@ -17,12 +17,13 @@ module HasProcessState
     after_create :apply_process_requirements
   end
 
-  # Alta/baja con motivo: además del histórico, asigna los documentos
-  # requeridos y deja el registro en proceso si no están al día.
-  def change_status!(action:, **kwargs)
+  # Alta/baja con motivo: además del histórico, asigna los documentos exigidos
+  # y deja el registro en proceso si no están al día. En la baja los documentos
+  # los define el motivo elegido, así que se lo pasamos al servicio.
+  def change_status!(action:, reason_id:, **kwargs)
     transaction do
-      super(action: action, **kwargs)
-      process_requirements.apply!(action)
+      super(action: action, reason_id: reason_id, **kwargs)
+      process_requirements.apply!(action, reason: ActivityReason.find_by(id: reason_id))
     end
   end
 

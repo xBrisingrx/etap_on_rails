@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pencil, Plus, Search, Trash2, RotateCcw } from 'lucide-react'
+import { Pencil, Plus, Search, Trash2, RotateCcw, FileBadge } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,7 +13,8 @@ import {
 } from '@/features/activity_reasons/useActivityReasons'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
-import type { DType, ActivityKind } from '@/types'
+import { ReasonDocumentsModal } from '@/features/activity_reasons/ReasonDocumentsModal'
+import type { DType, ActivityKind, ActivityReason } from '@/types'
 
 export function ActivityReasonsPage({ dType }: { dType: DType }) {
   const { user } = useAuth()
@@ -27,6 +28,8 @@ export function ActivityReasonsPage({ dType }: { dType: DType }) {
   const [perPage, setPerPage] = useState(10)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
+  // Motivo del que se están administrando los documentos exigidos.
+  const [docsReason, setDocsReason] = useState<ActivityReason | null>(null)
 
   const { data, isLoading } = useActivityReasons({ q, active, d_type: dType, kind, page, per_page: perPage })
   const disableReason = useDisableActivityReason()
@@ -151,6 +154,17 @@ export function ActivityReasonsPage({ dType }: { dType: DType }) {
                     <Badge variant={ar.active ? 'default' : 'secondary'}>{ar.active ? 'Activo' : 'Inactivo'}</Badge>
                   </TableCell>
                   <TableCell className="text-right">
+                    {/* Sólo los motivos de baja exigen documentación. */}
+                    {kind === 'baja' && (
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => setDocsReason(ar)}
+                        title="Documentos que exige este motivo"
+                      >
+                        <FileBadge className="size-4 text-primary" />
+                      </Button>
+                    )}
                     <Button size="icon" variant="ghost" onClick={() => openEdit(ar.id)} title="Ver / editar">
                       <Pencil className="size-4" />
                     </Button>
@@ -213,6 +227,14 @@ export function ActivityReasonsPage({ dType }: { dType: DType }) {
         kind={kind}
         open={modalOpen}
         onClose={() => setModalOpen(false)}
+        canEdit={canEdit}
+      />
+
+      <ReasonDocumentsModal
+        reason={docsReason}
+        dType={dType}
+        open={docsReason !== null}
+        onClose={() => setDocsReason(null)}
         canEdit={canEdit}
       />
     </div>

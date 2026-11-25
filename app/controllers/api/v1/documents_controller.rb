@@ -60,7 +60,7 @@ module Api
           :d_type, :name, :description, :expires, :days_of_validity,
           :observations, :renewal_methodology, :monthly_summary, :start_date, :end_date,
           :document_category_id, :expiration_type_id, :applies_to_all,
-          :required_for_alta, :required_for_baja
+          :required_for_alta
         )
       end
 
@@ -78,9 +78,9 @@ module Api
           renewal_methodology: d.renewal_methodology,
           monthly_summary: d.monthly_summary,
           applies_to_all: d.applies_to_all,
-          # Requisitos para cerrar un alta o una baja (ver ProcessRequirements).
+          # Requisito para cerrar un alta (ver ProcessRequirements). Los de la
+          # baja los define el motivo, no el documento.
           required_for_alta: d.required_for_alta,
-          required_for_baja: d.required_for_baja,
           start_date: d.start_date,
           end_date: d.end_date,
           active: d.active,

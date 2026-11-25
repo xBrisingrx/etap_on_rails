@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_07_02_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_07_02_130001) do
   create_table "active_storage_attachments", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
     t.bigint "blob_id", null: false
     t.datetime "created_at", null: false
@@ -53,6 +53,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_02_120000) do
     t.index ["activity_reason_id"], name: "index_activity_histories_on_activity_reason_id"
     t.index ["record_type", "record_id"], name: "index_activity_histories_on_record"
     t.index ["user_id"], name: "index_activity_histories_on_user_id"
+  end
+
+  create_table "activity_reason_documents", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
+    t.bigint "activity_reason_id", null: false
+    t.datetime "created_at", null: false
+    t.bigint "document_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activity_reason_id", "document_id"], name: "index_activity_reason_documents_uniqueness", unique: true
+    t.index ["activity_reason_id"], name: "index_activity_reason_documents_on_activity_reason_id"
+    t.index ["document_id"], name: "index_activity_reason_documents_on_document_id"
   end
 
   create_table "activity_reasons", charset: "utf8mb4", collation: "utf8mb4_uca1400_ai_ci", force: :cascade do |t|
@@ -156,7 +166,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_02_120000) do
     t.text "observations"
     t.text "renewal_methodology"
     t.boolean "required_for_alta", default: false, null: false
-    t.boolean "required_for_baja", default: false, null: false
     t.boolean "requires_insurer", default: false, null: false
     t.date "start_date"
     t.datetime "updated_at", null: false
@@ -356,6 +365,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_02_120000) do
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "activity_histories", "activity_reasons"
   add_foreign_key "activity_histories", "users"
+  add_foreign_key "activity_reason_documents", "activity_reasons"
+  add_foreign_key "activity_reason_documents", "documents"
   add_foreign_key "assignments_documents", "aseguradoras"
   add_foreign_key "assignments_documents", "documents"
   add_foreign_key "assignments_profiles", "profiles"

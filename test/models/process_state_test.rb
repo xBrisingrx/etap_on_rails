@@ -119,10 +119,10 @@ class ProcessStateTest < ActiveSupport::TestCase
 
   # --- Baja ---
 
-  test "la baja queda en proceso si falta su documento" do
-    document("FORMULARIO 08", expires: false, required_for_baja: true)
+  test "la baja queda en proceso si falta un documento del motivo" do
+    @motivo_baja.documents << document("FORMULARIO 08", expires: false)
     v = vehicle
-    assert_equal "activo", v.reload.status, "el doc es de baja, no afecta el alta"
+    assert_equal "activo", v.reload.status, "el doc es del motivo de baja, no afecta el alta"
 
     v.change_status!(action: :baja, reason_id: @motivo_baja.id)
 
@@ -130,8 +130,9 @@ class ProcessStateTest < ActiveSupport::TestCase
     assert_not v.active?
   end
 
-  test "al cargar el documento de baja la baja se completa" do
-    doc = document("FORMULARIO 08", expires: false, required_for_baja: true)
+  test "al cargar el documento del motivo la baja se completa" do
+    doc = document("FORMULARIO 08", expires: false)
+    @motivo_baja.documents << doc
     v = vehicle
     v.change_status!(action: :baja, reason_id: @motivo_baja.id)
 
@@ -143,7 +144,7 @@ class ProcessStateTest < ActiveSupport::TestCase
 
   test "los requisitos de alta y baja son independientes" do
     alta = document("VTV", required_for_alta: true)
-    document("FORMULARIO 08", expires: false, required_for_baja: true)
+    @motivo_baja.documents << document("FORMULARIO 08", expires: false)
     v = vehicle
 
     load_renovation(v, alta)
@@ -171,7 +172,7 @@ class ProcessStateTest < ActiveSupport::TestCase
   end
 
   test "el historial de la baja se registra igual" do
-    document("FORMULARIO 08", expires: false, required_for_baja: true)
+    @motivo_baja.documents << document("FORMULARIO 08", expires: false)
     v = vehicle
 
     assert_difference -> { v.activity_histories.count }, 1 do

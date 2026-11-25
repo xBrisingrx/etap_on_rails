@@ -75,9 +75,18 @@ export function PendingDocumentsModal({ type, id, open, onClose }: Props) {
         )}
 
         <p className="text-xs text-muted-foreground">
-          Cargá el vencimiento de cada documento desde Vencimientos →{' '}
-          {type === 'Person' ? 'Personas' : 'Vehículos'}. Al completarlos, el estado pasa a{' '}
-          {esAlta ? 'Activo' : 'Inactivo'} automáticamente.
+          {esAlta ? (
+            <>
+              Cargá el vencimiento de cada documento desde Vencimientos →{' '}
+              {type === 'Person' ? 'Personas' : 'Vehículos'}.
+            </>
+          ) : (
+            <>
+              Son los documentos que exige el motivo de la baja. Cargalos desde Vencimientos →{' '}
+              {type === 'Person' ? 'Personas' : 'Vehículos'}; el registro aparece en la lista como “baja en proceso”.
+            </>
+          )}{' '}
+          Al completarlos, el estado pasa a {esAlta ? 'Activo' : 'Inactivo'} automáticamente.
         </p>
 
         <DialogFooter>
