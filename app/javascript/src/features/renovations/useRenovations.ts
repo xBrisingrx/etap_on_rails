@@ -36,11 +36,7 @@ export function useAddRenovation() {
       )
       return r.data.data
     },
-    onSuccess: (_, vars) => {
-      qc.invalidateQueries({ queryKey: ['renovations', vars.assignmentsDocumentId] })
-      // la tabla de documentos muestra el último vencimiento/archivo: refrescarla
-      qc.invalidateQueries({ queryKey: ['assignments-documents'] })
-    },
+    onSuccess: (_, vars) => invalidate(qc, vars.assignmentsDocumentId),
   })
 }
 
@@ -50,9 +46,21 @@ export function useDisableRenovation() {
     mutationFn: async (input: { assignmentsDocumentId: number; id: number }) => {
       await api.delete(`/assignments_documents/${input.assignmentsDocumentId}/document_renovations/${input.id}`)
     },
-    onSuccess: (_, vars) => {
-      qc.invalidateQueries({ queryKey: ['renovations', vars.assignmentsDocumentId] })
-      qc.invalidateQueries({ queryKey: ['assignments-documents'] })
-    },
+    onSuccess: (_, vars) => invalidate(qc, vars.assignmentsDocumentId),
   })
+}
+
+// Cargar o dar de baja un vencimiento puede cerrar (o dejar abierto) un alta o
+// una baja en proceso, así que además de las renovaciones hay que refrescar los
+// listados y los detalles de personas y vehículos: ahí vive la chapa de estado
+// y la lista de documentos pendientes. Sin esto el backend cierra el proceso
+// pero la UI sigue mostrando "en proceso" hasta recargar a mano.
+function invalidate(qc: ReturnType<typeof useQueryClient>, assignmentsDocumentId: number) {
+  qc.invalidateQueries({ queryKey: ['renovations', assignmentsDocumentId] })
+  // la tabla de documentos muestra el último vencimiento/archivo: refrescarla
+  qc.invalidateQueries({ queryKey: ['assignments-documents'] })
+  qc.invalidateQueries({ queryKey: ['people'] })
+  qc.invalidateQueries({ queryKey: ['person'] })
+  qc.invalidateQueries({ queryKey: ['vehicles'] })
+  qc.invalidateQueries({ queryKey: ['vehicle'] })
 }
