@@ -13,9 +13,45 @@ class ActivityReasonDocument < ApplicationRecord
   validate :reason_is_baja
   validate :same_d_type
 
+  # Si se agrega un documento al motivo, los registros que están en baja en
+  # proceso por ese mismo motivo pasan a necesitarlo: se les asigna para que lo
+  # puedan cargar. Mismo criterio que DocumentsProfile#propagate_to_assignments.
+  #
+  # Sin esto, un documento agregado después de la baja queda exigido pero sin
+  # asignación, así que figura como pendiente y no hay dónde cargarlo.
+  after_create :propagate_to_records_in_process
+
   def audit_label = "#{activity_reason&.reason} ← #{document&.name}"
 
+  # Registros en baja en proceso cuya última baja usó este motivo.
+  def records_in_process
+    model = activity_reason.d_type_people? ? Person : Vehicle
+    candidates = model.where(active: false, in_process: true)
+    return model.none if candidates.empty?
+
+    ids = candidates.select { |record| last_baja_reason_id(record) == activity_reason_id }.map(&:id)
+    model.where(id: ids)
+  end
+
   private
+
+  def propagate_to_records_in_process
+    records_in_process.each do |record|
+      AssignmentsDocument.ensure_assigned(
+        assignated_type: record.class.name, assignated_id: record.id, document_id: document_id
+      )
+      # Recalcula: con el documento nuevo sin cargar sigue en proceso.
+      record.refresh_process_state!
+    end
+  end
+
+  def last_baja_reason_id(record)
+    record.activity_histories
+          .where(action: ActivityHistory.actions[:baja])
+          .order(date: :desc, created_at: :desc)
+          .limit(1)
+          .pick(:activity_reason_id)
+  end
 
   def reason_is_baja
     return if activity_reason.nil?

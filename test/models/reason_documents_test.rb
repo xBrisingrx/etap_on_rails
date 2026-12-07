@@ -128,6 +128,61 @@ class ReasonDocumentsTest < ActiveSupport::TestCase
                  "debe mirar los documentos de Destruccion, no los de Venta"
   end
 
+  # Caso real: se dio la baja y DESPUÉS se agregó el documento al motivo. Sin
+  # propagación quedaba exigido pero sin asignación, así que figuraba como
+  # pendiente y no había dónde cargarlo.
+  test "un documento agregado despues de la baja se asigna a los que estan en proceso" do
+    @venta.documents << @form08
+    v = vehicle
+    v.change_status!(action: :baja, reason_id: @venta.id)
+    complete(v, @form08)
+    assert_equal "inactivo", v.reload.status
+
+    # Ahora se agrega un documento más al motivo.
+    factura = document("Factura")
+    @venta.documents << factura
+
+    assert_not v.reload.assignments_documents.exists?(document: factura),
+               "una baja ya cerrada no se reabre"
+  end
+
+  test "al agregar un documento al motivo se asigna a los que siguen en proceso" do
+    @venta.documents << @form08
+    v = vehicle
+    v.change_status!(action: :baja, reason_id: @venta.id)
+    assert_equal "inactivo_en_proceso", v.reload.status
+
+    factura = document("Factura")
+    @venta.documents << factura
+
+    assert v.reload.assignments_documents.actives.exists?(document: factura),
+           "tiene que quedar asignado para poder cargarlo"
+    assert_equal ["Factura", "Formulario 08"], v.pending_process_documents.map(&:name).sort
+    assert_equal "inactivo_en_proceso", v.status
+  end
+
+  test "no se asigna a los que estan en proceso por otro motivo" do
+    @destruccion.documents << @baja_seguro
+    v = vehicle
+    v.change_status!(action: :baja, reason_id: @destruccion.id)
+    assert_equal "inactivo_en_proceso", v.reload.status
+
+    # El documento se agrega a Venta, no a Destruccion.
+    factura = document("Factura")
+    @venta.documents << factura
+
+    assert_not v.reload.assignments_documents.exists?(document: factura)
+  end
+
+  test "no se asigna a los activos" do
+    v = vehicle
+    assert_equal "activo", v.reload.status
+
+    @venta.documents << @form08
+
+    assert_not v.reload.assignments_documents.exists?(document: @form08)
+  end
+
   test "un documento inactivo no se exige" do
     @venta.documents << @form08
     @form08.disable(Date.current)
