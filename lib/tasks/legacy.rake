@@ -20,6 +20,39 @@ namespace :legacy do
     LegacyBase.connection
   end
 
+  # Datos que sólo existen en el sistema nuevo (sin equivalente en el legacy) y
+  # que bloquean la reimportación por clave foránea:
+  #   activity_reason_documents -> activity_reasons, documents
+  #   renovation_batches        -> documents
+  #
+  # Las pólizas y aseguradoras no bloquean el borrado, pero quedarían apuntando
+  # a vehículos y documentos que se reemplazan, así que se limpian igual.
+  #
+  # Idempotente: sobre tablas vacías no hace nada.
+  def purge_new_system_data
+    # Renovaciones generadas por lotes y pólizas: son hijas, van primero.
+    DocumentRenovation.where.not(renovation_batch_id: nil).delete_all
+    DocumentRenovation.where.not(poliza_id: nil).delete_all
+
+    # delete_all saltea callbacks, así que los adjuntos se purgan a mano para
+    # no dejar blobs huérfanos.
+    ActiveStorage::Attachment.where(record_type: %w[RenovationBatch Poliza]).find_each(&:purge)
+
+    deleted = {
+      "documentos de motivos" => ActivityReasonDocument.delete_all,
+      "cargas en lote" => RenovationBatch.delete_all,
+      "pólizas" => Poliza.delete_all
+    }
+
+    # assignments_documents.aseguradora_id referencia aseguradoras: hay que
+    # soltar la referencia antes de borrarlas.
+    AssignmentsDocument.where.not(aseguradora_id: nil).update_all(aseguradora_id: nil)
+    deleted["aseguradoras"] = Aseguradora.delete_all
+
+    report = deleted.reject { |_, count| count.to_i.zero? }
+    puts "Limpieza del sistema nuevo: #{report.map { |k, v| "#{v} #{k}" }.join(', ')}." if report.any?
+  end
+
   # Borra todo lo que depende de personas/vehículos (asignaciones, vencimientos,
   # archivos) para poder reimportar preservando IDs.
   def purge_assignments_for(record_types)
@@ -262,6 +295,12 @@ namespace :legacy do
     puts "Remap documentos (merge): #{document_remap}" if document_remap.any?
 
     ActiveRecord::Base.transaction do
+      # Todo lo que referencia documentos/perfiles por FK tiene que salir antes:
+      #  - tablas del sistema nuevo (motivo-documento, cargas en lote, pólizas)
+      #  - asignaciones y vencimientos (assignments_documents.document_id)
+      # Sin esto la tarea sólo funciona sobre una base recién vaciada.
+      purge_new_system_data
+      purge_assignments_for(%w[Person Vehicle])
       DocumentsProfile.delete_all
       Document.delete_all
       Profile.delete_all
@@ -424,6 +463,9 @@ namespace :legacy do
     ActiveRecord::Base.transaction do
       # Limpiar el histórico (referencia motivos) y los motivos de prueba para
       # reimportar el legacy preservando los IDs originales.
+      # purge_new_system_data saca los documentos asociados a cada motivo, que
+      # también referencian activity_reasons por FK.
+      purge_new_system_data
       del_h = ActivityHistory.delete_all
       del_r = ActivityReason.delete_all
       puts "Borrados #{del_r} motivos y #{del_h} registros de histórico previos."
@@ -467,6 +509,7 @@ namespace :legacy do
     alta_action = ActivityHistory.actions[:alta]
     person_ids  = Person.ids.to_set
     vehicle_ids = Vehicle.ids.to_set
+    user_ids    = User.ids.to_set
     reason_text = ActivityReason.pluck(:id, :reason).to_h # motivo => texto (snapshot)
 
     rows = []
@@ -499,7 +542,10 @@ namespace :legacy do
         action: action, activity_reason_id: reason_id, reason_snapshot: snapshot,
         description: r["description"].presence,
         date: r["date"] || r["created_at"]&.to_date || Date.current,
-        user_id: nil, # los usuarios del legacy no están en esta base
+        # Autor del movimiento. Se conserva si ese usuario fue importado
+        # (legacy:import_users preserva los IDs); si no, queda sin autor para
+        # no romper la FK contra users.
+        user_id: (r["user_id"].to_i if user_ids.include?(r["user_id"].to_i)),
         created_at: r["created_at"] || now, updated_at: r["updated_at"] || now
       }
     end
@@ -513,6 +559,153 @@ namespace :legacy do
 
     puts "Importados: #{ActivityHistory.count} " \
          "(bajas #{ActivityHistory.action_baja.count}, altas #{ActivityHistory.action_alta.count})."
+    puts "Saltados: #{skipped.map { |k, v| "#{k}=#{v}" }.join(', ')}" if skipped.any?
+  end
+
+  desc "Importa los usuarios del legacy preservando IDs y contraseñas"
+  task import_users: :environment do
+    abort "Solo en development." unless Rails.env.development?
+
+    legacy = legacy_connection.select_all(<<~SQL).to_a
+      SELECT id, name, username, email, rol, password_digest, active, created_at, updated_at
+      FROM users ORDER BY id
+    SQL
+    puts "Legacy: #{legacy.size} usuarios."
+
+    # Los roles NO coinciden entre sistemas. En el legacy 1 es el personal que
+    # opera y 2 el usuario de consulta; en el nuevo el enum es
+    # user: 0, admin: 1, portero: 2. Copiar el valor tal cual convertiría al
+    # usuario "Consulta" en portero, que es el rol del control de acceso por QR.
+    role_map = { 1 => User.roles[:admin], 2 => User.roles[:user] }
+    now = Time.current
+
+    rows = legacy.filter_map do |u|
+      role = role_map[u["rol"].to_i]
+      if role.nil?
+        puts "  Saltado id=#{u['id']} (#{u['username']}): rol #{u['rol'].inspect} desconocido."
+        next
+      end
+      if u["password_digest"].blank?
+        puts "  Saltado id=#{u['id']} (#{u['username']}): sin contraseña."
+        next
+      end
+
+      {
+        id: u["id"], name: u["name"], username: u["username"].to_s.strip.downcase,
+        email_address: u["email"].to_s.strip.downcase,
+        # Mismo formato bcrypt (has_secure_password en ambos): las contraseñas
+        # actuales siguen sirviendo.
+        password_digest: u["password_digest"],
+        role: role,
+        active: ActiveModel::Type::Boolean.new.cast(u["active"]),
+        created_at: u["created_at"] || now, updated_at: u["updated_at"] || now
+      }
+    end
+
+    ActiveRecord::Base.transaction do
+      # Tres tablas referencian users por FK. Las sesiones se descartan (hay que
+      # volver a loguearse igual); en el histórico y la auditoría se suelta el
+      # autor, que es nullable, para no perder los registros.
+      Session.delete_all
+      ActivityHistory.where.not(user_id: nil).update_all(user_id: nil)
+      Event.where.not(user_id: nil).update_all(user_id: nil)
+
+      del = User.delete_all
+      puts "Borrados #{del} usuarios previos."
+      rows.each_slice(500) { |batch| User.insert_all!(batch) }
+      bump_autoincrement("users", User.maximum(:id))
+    end
+
+    puts "Importados: #{User.count} usuarios " \
+         "(#{User.where(role: :admin).count} admin, #{User.where(role: :user).count} consulta, " \
+         "#{User.inactives.count} inactivos)."
+  end
+
+  desc "Importa los adjuntos (blobs + attachments). Requiere los archivos en storage/"
+  task import_attachments: :environment do
+    abort "Solo en development." unless Rails.env.development?
+
+    legacy = legacy_connection
+    root = Rails.root.join("storage")
+
+    # El legacy es anterior a Rails 6.1 y no tiene service_name: se completa con
+    # el servicio configurado en storage.yml.
+    service = Rails.application.config.active_storage.service.to_s
+
+    blobs = legacy.select_all(<<~SQL).to_a
+      SELECT id, `key`, filename, content_type, metadata, byte_size, checksum, created_at
+      FROM active_storage_blobs ORDER BY id
+    SQL
+
+    # Sólo los que están físicamente en disco: Active Storage resuelve la ruta
+    # desde la clave (storage/XX/YY/clave), así que si el archivo no está el
+    # registro quedaría roto.
+    present, missing = blobs.partition do |b|
+      k = b["key"].to_s
+      k.length > 4 && File.exist?(root.join(k[0, 2], k[2, 2], k))
+    end
+    puts "Legacy: #{blobs.size} blobs. En disco: #{present.size}. Sin archivo: #{missing.size}."
+    puts "  Sin archivo (se saltean): #{missing.map { |b| b['key'] }.join(', ')}" if missing.any?
+
+    # Adjuntos: sólo de los modelos que existen en el sistema nuevo y cuyo
+    # registro padre sobrevivió a la migración (se descartaron duplicados).
+    attachments = legacy.select_all(<<~SQL).to_a
+      SELECT id, name, record_type, record_id, blob_id, created_at
+      FROM active_storage_attachments ORDER BY id
+    SQL
+
+    owners = {
+      "Person" => Person.ids.to_set,
+      "Vehicle" => Vehicle.ids.to_set,
+      "DocumentRenovation" => DocumentRenovation.ids.to_set
+    }
+    blob_ids = present.map { |b| b["id"] }.to_set
+
+    skipped = Hash.new(0)
+    kept = attachments.select do |a|
+      owner_ids = owners[a["record_type"]]
+      if owner_ids.nil?
+        skipped[:"modelo_inexistente(#{a['record_type']})"] += 1
+        next false
+      end
+      unless owner_ids.include?(a["record_id"].to_i)
+        skipped[:registro_inexistente] += 1
+        next false
+      end
+      unless blob_ids.include?(a["blob_id"])
+        skipped[:blob_sin_archivo] += 1
+        next false
+      end
+      true
+    end
+    puts "Legacy: #{attachments.size} adjuntos. A importar: #{kept.size}."
+
+    now = Time.current
+    ActiveRecord::Base.transaction do
+      ActiveStorage::Attachment.delete_all
+      ActiveStorage::Blob.delete_all
+
+      present.each_slice(1000) do |batch|
+        ActiveStorage::Blob.insert_all!(batch.map { |b|
+          { id: b["id"], key: b["key"], filename: b["filename"], content_type: b["content_type"],
+            metadata: b["metadata"], byte_size: b["byte_size"], checksum: b["checksum"],
+            service_name: service, created_at: b["created_at"] || now }
+        })
+      end
+
+      kept.each_slice(1000) do |batch|
+        ActiveStorage::Attachment.insert_all!(batch.map { |a|
+          { id: a["id"], name: a["name"], record_type: a["record_type"], record_id: a["record_id"],
+            blob_id: a["blob_id"], created_at: a["created_at"] || now }
+        })
+      end
+
+      bump_autoincrement("active_storage_blobs", ActiveStorage::Blob.maximum(:id))
+      bump_autoincrement("active_storage_attachments", ActiveStorage::Attachment.maximum(:id))
+    end
+
+    por_tipo = ActiveStorage::Attachment.group(:record_type).count
+    puts "Importados: #{ActiveStorage::Blob.count} blobs, #{ActiveStorage::Attachment.count} adjuntos #{por_tipo.inspect}."
     puts "Saltados: #{skipped.map { |k, v| "#{k}=#{v}" }.join(', ')}" if skipped.any?
   end
 
